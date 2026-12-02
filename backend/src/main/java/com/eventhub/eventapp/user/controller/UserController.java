@@ -2,6 +2,10 @@ package com.eventhub.eventapp.user.controller;
 
 import com.eventhub.eventapp.user.dto.*;
 import com.eventhub.eventapp.user.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -13,8 +17,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
+import static com.eventhub.eventapp.config.OpenApiConfig.BEARER_AUTH;
+
 @RestController
 @RequestMapping("/users")
+@Tag(name = "Users")
+@SecurityRequirement(name = BEARER_AUTH)
 public class UserController {
 
     private final UserService userService;
@@ -24,23 +32,28 @@ public class UserController {
     }
 
     @GetMapping("/{id}/profile")
+    @Operation(summary = "Get a user's public profile")
     public ResponseEntity<PublicUserProfileResponseDTO> getUserProfileById(@PathVariable UUID id){
         return ResponseEntity.ok().body(this.userService.getPublicProfileInfo(id));
     }
 
     @GetMapping("/me")
+    @Operation(summary = "Get the current user's profile")
     public ResponseEntity<FullProfileInfoResponseDTO> getCurrentUserProfile(@AuthenticationPrincipal Jwt jwt){
         UUID userId = UUID.fromString(jwt.getSubject());
         return ResponseEntity.ok().body(this.userService.getFullProfileInfo(userId));
     }
 
     @PatchMapping("/me")
+    @Operation(summary = "Update the current user's profile")
     public ResponseEntity<FullProfileInfoResponseDTO> modifyCurrentUserProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ModifyProfileRequestDTO modifyProfileRequestDTO){
         UUID userId = UUID.fromString(jwt.getSubject());
         return ResponseEntity.ok().body(this.userService.modifyProfileInfo(userId, modifyProfileRequestDTO));
     }
 
     @PatchMapping("/me/password")
+    @Operation(summary = "Change the current user's password")
+    @ApiResponse(responseCode = "204", description = "Password changed")
     public ResponseEntity<Void> modifyCurrentUserPassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ModifyPasswordRequestDTO requestDTO){
         UUID userId = UUID.fromString(jwt.getSubject());
 
@@ -53,6 +66,8 @@ public class UserController {
             value = "/me/img",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
+    @Operation(summary = "Upload a profile image")
+    @ApiResponse(responseCode = "204", description = "Profile image updated")
     public ResponseEntity<Void> modifyUserImg(@AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file){
         UUID userId = UUID.fromString(jwt.getSubject());
 
@@ -62,6 +77,7 @@ public class UserController {
     }
 
     @GetMapping("/me/img")
+    @Operation(summary = "Get the current user's profile image")
     public ResponseEntity<Resource> getUserImg(
             @AuthenticationPrincipal Jwt jwt
     ) {

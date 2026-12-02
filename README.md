@@ -54,3 +54,10 @@ EventHub is a full-stack application for organizing events, inviting participant
 - Date voting
 - Event tasks
 - Comments
+
+## API Documentation
+
+With the backend running on port 8080, open [Swagger UI](http://localhost:8080/swagger-ui.html).
+The OpenAPI specification is available as [JSON](http://localhost:8080/v3/api-docs) and [YAML](http://localhost:8080/v3/api-docs.yaml).
+
+To try a protected route, run `POST /auth/login` in Swagger UI, copy the `accessToken` from the response, and enter it under **Authorize → bearerAuth**. Swagger UI adds the `Bearer` prefix. For `POST /auth/refresh`, the browser sends the HttpOnly cookie from login on the same origin.

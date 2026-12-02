@@ -5,6 +5,11 @@ import com.eventhub.eventapp.auth.exception.InvalidRefreshTokenException;
 import com.eventhub.eventapp.auth.service.AuthService;
 import com.eventhub.eventapp.auth.service.model.LoginResult;
 import com.eventhub.eventapp.auth.service.model.RegisterResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -13,8 +18,11 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import static com.eventhub.eventapp.config.OpenApiConfig.REFRESH_COOKIE;
+
 @RestController
 @RequestMapping("/auth")
+@Tag(name = "Authentication")
 public class AuthController {
 
     @Value("${app.jwt.refresh-ttl}")
@@ -27,6 +35,8 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @Operation(summary = "Register a user and start a session")
+    @ApiResponse(responseCode = "201", description = "User registered", useReturnTypeSchema = true)
     public ResponseEntity<RegisterResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request){
         RegisterResult registerResult = authService.register(request);
 
@@ -45,6 +55,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Log in and obtain an access token")
     public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request){
 
         LoginResult loginResult = authService.login(request);
@@ -64,7 +75,14 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<RefreshResponseDTO> refresh( @CookieValue(name = "refreshToken", required = false) String refreshToken){
+    @Operation(
+            summary = "Refresh the access token",
+            description = "The browser sends the HttpOnly refresh cookie set by login or registration.",
+            security = @SecurityRequirement(name = REFRESH_COOKIE)
+    )
+    public ResponseEntity<RefreshResponseDTO> refresh(
+            @Parameter(hidden = true) @CookieValue(name = "refreshToken", required = false) String refreshToken
+    ) {
         if(refreshToken==null){
             throw new InvalidRefreshTokenException("Invalid refresh token");
         }
