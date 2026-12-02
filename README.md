@@ -61,3 +61,13 @@ With the backend running on port 8080, open [Swagger UI](http://localhost:8080/s
 The OpenAPI specification is available as [JSON](http://localhost:8080/v3/api-docs) and [YAML](http://localhost:8080/v3/api-docs.yaml).
 
 To try a protected route, run `POST /auth/login` in Swagger UI, copy the `accessToken` from the response, and enter it under **Authorize → bearerAuth**. Swagger UI adds the `Bearer` prefix. For `POST /auth/refresh`, the browser sends the HttpOnly cookie from login on the same origin.
+
+### Swagger on Docker port 8082
+
+With Docker Compose 2.24.4 or later and `backend/.env` configured, run this from the repository root:
+
+```sh
+docker compose -p eventhub-swagger-local -f compose.yaml -f backend/compose.swagger.yaml up -d --build backend
+```
+
+Open [Swagger UI](http://127.0.0.1:8082/swagger-ui.html) or the [OpenAPI JSON](http://127.0.0.1:8082/v3/api-docs). This Compose project runs the backend with its own PostgreSQL container and volume. PostgreSQL is available only within the Compose network.
