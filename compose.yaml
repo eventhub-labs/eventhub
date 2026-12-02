@@ -37,7 +37,7 @@ services:
       dockerfile: Dockerfile
 
     ports:
-      - "8080:8080"
+      - "${BACKEND_BIND_ADDRESS:-0.0.0.0}:${BACKEND_PORT:-8080}:8080"
 
     env_file:
       - ./backend/.env
