@@ -64,12 +64,10 @@ To try a protected route, run `POST /auth/login` in Swagger UI, copy the `access
 
 ### Swagger on Docker port 8082
 
-With `backend/.env` configured, run this from the repository root in PowerShell:
+With `backend/.env` configured, run this from the repository root:
 
-```powershell
-$env:BACKEND_BIND_ADDRESS = '127.0.0.1'
-$env:BACKEND_PORT = '8082'
-docker compose up -d --build backend
+```sh
+docker compose up -d swagger
 ```
 
-Open [Swagger UI](http://127.0.0.1:8082/swagger-ui.html) or the [OpenAPI JSON](http://127.0.0.1:8082/v3/api-docs). Compose starts PostgreSQL with the backend. The backend still listens on port 8080 inside its container.
+Open [Swagger UI](http://127.0.0.1:8082/swagger-ui.html) or the [OpenAPI JSON](http://127.0.0.1:8082/v3/api-docs). The `swagger` service runs the EventHub backend and starts PostgreSQL as a dependency.

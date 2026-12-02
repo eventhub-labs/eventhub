@@ -31,7 +31,7 @@ services:
         condition: service_healthy
 
 
-  backend:
+  backend: &eventhub-backend
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -56,6 +56,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  swagger:
+    <<: *eventhub-backend
+    profiles:
+      - swagger
+    ports:
+      - "127.0.0.1:8082:8080"
 
   frontend:
     build:
