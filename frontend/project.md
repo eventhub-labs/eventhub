@@ -64,7 +64,7 @@ project-root/
 
 - **Visual style:** glassmorphism / Apple "Liquid Glass" / dark mode.
 - **Backgrounds:** glass effects need something behind them (gradient, image, blurred shapes).
-- **Colors / typography:** Inter font / Shadcn Neutral Colors / Shadcn Maia style — defined as Tailwind theme tokens.
+- **Colors / typography:** Figtree Variable font (`@fontsource-variable/figtree`) / Shadcn Neutral Colors / Shadcn Maia style — defined as Tailwind theme tokens.
 - **Responsive:** desktop-first / default tailwindcss supported breakpoints.
 - **Design reference:** `./docs/design` - will include all design references if exist.
 - **Component choice rule:** glass component first, plain shadcn/ui fallback, custom only if neither fits.
