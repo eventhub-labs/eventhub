@@ -4,7 +4,13 @@ export interface FieldControlProps {
   id: string;
   "aria-invalid": boolean;
   "aria-describedby"?: string;
+  /** Error ring for the input's frame; merge it if the input needs its own classes. */
+  className?: string;
 }
+
+// A red ring next to the message makes the invalid field easy to spot; the
+// message and aria-invalid carry the meaning for non-colour users.
+const invalidClass = "ring-1 ring-rose-400/70";
 
 interface FormFieldProps {
   id: string;
@@ -12,7 +18,7 @@ interface FormFieldProps {
   optional?: boolean;
   hint?: string;
   error?: string;
-  /** Receives the aria wiring so the input announces its hint / error. */
+  /** Receives the aria wiring and error styling for the input. */
   children: (control: FieldControlProps) => ReactNode;
 }
 
@@ -41,6 +47,7 @@ export function FormField({
         id,
         "aria-invalid": Boolean(error),
         "aria-describedby": describedBy,
+        className: error ? invalidClass : undefined,
       })}
       {hint && !error && (
         <p id={hintId} className="text-xs text-white/60">

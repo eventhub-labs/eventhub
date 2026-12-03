@@ -5,14 +5,17 @@ import { Link } from "react-router";
 import { FormField } from "@/components/FormField";
 import { PasswordInput } from "@/components/PasswordInput";
 import { GlassButton } from "@/components/ui/glass-button";
-import { GlassCard, GlassCardDescription, GlassCardHeader } from "@/components/ui/glass-card";
+import {
+  GlassCard,
+  GlassCardDescription,
+  GlassCardHeader,
+} from "@/components/ui/glass-card";
 import { GlassInput } from "@/components/ui/glass-input";
 import {
   PASSWORD_MIN_LENGTH,
   registerSchema,
   type RegisterFormValues,
 } from "@/features/register/register-schema";
-import { cn } from "@/lib/utils";
 
 const defaultValues: RegisterFormValues = {
   email: "",
@@ -22,9 +25,6 @@ const defaultValues: RegisterFormValues = {
   password: "",
   confirmPassword: "",
 };
-
-// Applied to the GlassInput surface so an invalid field is visible without relying on colour alone.
-const invalidClass = "ring-1 ring-rose-400/70";
 
 export function RegisterForm() {
   const {
@@ -43,7 +43,11 @@ export function RegisterForm() {
 
   return (
     <GlassCard tint={0.5} className="w-full rounded-3xl">
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4 p-2 sm:p-3">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        className="flex flex-col gap-4 p-2 sm:p-3"
+      >
         <GlassCardHeader className="mb-1">
           <h2 id="register-heading" className="text-3xl font-semibold">
             Create account
@@ -53,7 +57,11 @@ export function RegisterForm() {
           </GlassCardDescription>
         </GlassCardHeader>
 
-        <FormField id="register-email" label="Email" error={errors.email?.message}>
+        <FormField
+          id="register-email"
+          label="Email"
+          error={errors.email?.message}
+        >
           {(control) => (
             <GlassInput
               {...control}
@@ -61,44 +69,54 @@ export function RegisterForm() {
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
-              className={cn(errors.email && invalidClass)}
             />
           )}
         </FormField>
 
-        <FormField id="register-username" label="Username" error={errors.username?.message}>
+        <FormField
+          id="register-username"
+          label="Username"
+          error={errors.username?.message}
+        >
           {(control) => (
             <GlassInput
               {...control}
               {...register("username")}
               autoComplete="username"
               placeholder="Your unique handle"
-              className={cn(errors.username && invalidClass)}
             />
           )}
         </FormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="register-name" label="Name" optional error={errors.name?.message}>
+          <FormField
+            id="register-name"
+            label="Name"
+            optional
+            error={errors.name?.message}
+          >
             {(control) => (
               <GlassInput
                 {...control}
                 {...register("name")}
                 autoComplete="given-name"
                 placeholder="How friends see you"
-                className={cn(errors.name && invalidClass)}
               />
             )}
           </FormField>
 
-          <FormField id="register-surname" label="Surname" optional error={errors.surname?.message}>
+          <FormField
+            id="register-surname"
+            label="Surname"
+            optional
+            error={errors.surname?.message}
+          >
             {(control) => (
               <GlassInput
                 {...control}
                 {...register("surname")}
                 autoComplete="family-name"
                 placeholder="Your last name"
-                className={cn(errors.surname && invalidClass)}
               />
             )}
           </FormField>
@@ -116,7 +134,6 @@ export function RegisterForm() {
               {...register("password")}
               autoComplete="new-password"
               placeholder="Create a password"
-              className={cn(errors.password && invalidClass)}
             />
           )}
         </FormField>
@@ -132,7 +149,6 @@ export function RegisterForm() {
               {...register("confirmPassword")}
               autoComplete="new-password"
               placeholder="Repeat your password"
-              className={cn(errors.confirmPassword && invalidClass)}
             />
           )}
         </FormField>
