@@ -6,7 +6,16 @@ import com.eventhub.eventapp.auth.exception.InvalidCredentialsException;
 import com.eventhub.eventapp.common.exception.dto.ErrorResponseDTO;
 import com.eventhub.eventapp.common.exception.dto.ValidationErrorResponseDTO;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
-import org.springframework.http.HttpStatus;
+import com.eventhub.eventapp.event.exception.EventNotFoundException;
+import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
+import com.eventhub.eventapp.event.exception.InvalidEventException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -17,36 +26,88 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ErrorResponseDTO> handleUserAlreadyExists(UserAlreadyExistsException ex){
-        return new ResponseEntity<>(new ErrorResponseDTO(ex.getMessage()), HttpStatus.CONFLICT);
+        return error(ErrorCode.USER_ALREADY_EXISTS, ex.getMessage());
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ValidationErrorResponseDTO> handleMethodArgumentNotValid(MethodArgumentNotValidException ex){
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = new HashMap<>();
 
         for( FieldError fieldError : ex.getBindingResult().getFieldErrors() )
            errors.put(fieldError.getField(), fieldError.getDefaultMessage());
 
-        return new ResponseEntity<>(new ValidationErrorResponseDTO(errors), HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(new ValidationErrorResponseDTO(ErrorCode.VALIDATION_ERROR, errors),
+                headers, status);
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<ErrorResponseDTO> handleInvalidCredentials(InvalidCredentialsException ex){
-        return new ResponseEntity<>(new ErrorResponseDTO(ex.getMessage()), HttpStatus.UNAUTHORIZED);
+        return error(ErrorCode.INVALID_CREDENTIALS, ex.getMessage());
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<ErrorResponseDTO> handleInvalidRefreshToken(InvalidRefreshTokenException ex){
-        return new ResponseEntity<>(new ErrorResponseDTO(ex.getMessage()), HttpStatus.UNAUTHORIZED);
+        return error(ErrorCode.INVALID_REFRESH_TOKEN, ex.getMessage());
     }
 
     @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ErrorResponseDTO> handleInvalidRefreshToken(UserNotFoundException ex){
-        return new ResponseEntity<>(new ErrorResponseDTO(ex.getMessage()), HttpStatus.NOT_FOUND);
+    public ResponseEntity<ErrorResponseDTO> handleUserNotFound(UserNotFoundException ex){
+        return error(ErrorCode.USER_NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(EventNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleEventNotFound(EventNotFoundException ex) {
+        return error(ErrorCode.EVENT_NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(EventAccessDeniedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleEventAccessDenied(EventAccessDeniedException ex) {
+        return error(ErrorCode.EVENT_ACCESS_DENIED, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidEventException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidEvent(InvalidEventException ex) {
+        return error(ErrorCode.INVALID_EVENT, ex.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleAccessDenied(AccessDeniedException ex) {
+        return error(ErrorCode.ACCESS_DENIED, ErrorCode.ACCESS_DENIED.getDescription());
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponseDTO> handleUnexpected(Exception ex) {
+        log.error("Unhandled API exception", ex);
+        return error(ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.getDescription());
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        ErrorCode code = switch (status.value()) {
+            case 404 -> ErrorCode.RESOURCE_NOT_FOUND;
+            case 405 -> ErrorCode.METHOD_NOT_ALLOWED;
+            case 406 -> ErrorCode.NOT_ACCEPTABLE;
+            case 413 -> ErrorCode.PAYLOAD_TOO_LARGE;
+            case 415 -> ErrorCode.UNSUPPORTED_MEDIA_TYPE;
+            default -> status.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.INVALID_REQUEST;
+        };
+        if (status.is5xxServerError()) {
+            log.error("Framework API exception", ex);
+        }
+        return super.handleExceptionInternal(ex,
+                new ErrorResponseDTO(code, code.getDescription()), headers, status, request);
+    }
+
+    private ResponseEntity<ErrorResponseDTO> error(ErrorCode code, String message) {
+        return new ResponseEntity<>(new ErrorResponseDTO(code, message), code.getStatus());
+    }
 }
