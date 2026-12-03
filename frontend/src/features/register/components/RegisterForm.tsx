@@ -3,8 +3,8 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 
 import { FormField } from "@/components/FormField";
-import { GlassActionButton } from "@/components/GlassActionButton";
 import { PasswordInput } from "@/components/PasswordInput";
+import { GlassButton } from "@/components/ui/glass-button";
 import { GlassCard, GlassCardDescription, GlassCardHeader } from "@/components/ui/glass-card";
 import { GlassInput } from "@/components/ui/glass-input";
 import {
@@ -137,9 +137,9 @@ export function RegisterForm() {
           )}
         </FormField>
 
-        <GlassActionButton type="submit" variant="solid" size="lg" className="mt-2 w-full">
+        <GlassButton type="submit" variant="solid" className="mt-2 w-full">
           Create account
-        </GlassActionButton>
+        </GlassButton>
 
         <p className="text-center text-sm text-white/80">
           Already have an account?{" "}
