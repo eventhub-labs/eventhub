@@ -12,12 +12,10 @@ export class Track {
 
   // velocity sampling
   private lastStamp = 0;
-  private lastValue = 0;
   private speed = 0;
 
   constructor(initial: number) {
     this.value = initial;
-    this.lastValue = initial;
   }
 
   get(): number {
@@ -40,7 +38,6 @@ export class Track {
       this.speed = ((next - this.value) / clamped) * 1000;
     }
     this.lastStamp = stamp;
-    this.lastValue = this.value;
     this.value = next;
     for (const w of this.watchers) w(next);
   }
