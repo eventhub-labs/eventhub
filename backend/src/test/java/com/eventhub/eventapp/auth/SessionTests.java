@@ -274,8 +274,10 @@ class SessionTests {
     @Test
     void expiredSessionAndDeletedUserInvalidateBothTokenTypes() throws Exception {
         Device expired = register("Expired");
-        jdbc.update("update auth_sessions set expires_at = current_timestamp - interval '1 second', "
-                + "created_at = current_timestamp - interval '2 days' where id = ?", expired.sessionId());
+        Instant now = Instant.now();
+        jdbc.update("update auth_sessions set expires_at = ?, created_at = ? where id = ?",
+                java.sql.Timestamp.from(now.minusSeconds(60)),
+                java.sql.Timestamp.from(now.minusSeconds(172800)), expired.sessionId());
         assertRejected(expired);
         Device deleted = register("Deleted");
         users.deleteById(deleted.userId());
