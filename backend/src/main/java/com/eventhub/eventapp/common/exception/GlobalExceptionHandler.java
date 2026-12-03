@@ -3,6 +3,8 @@ package com.eventhub.eventapp.common.exception;
 import com.eventhub.eventapp.auth.exception.InvalidRefreshTokenException;
 import com.eventhub.eventapp.auth.exception.UserAlreadyExistsException;
 import com.eventhub.eventapp.auth.exception.InvalidCredentialsException;
+import com.eventhub.eventapp.auth.exception.RefreshTokenAlreadyUsedException;
+import com.eventhub.eventapp.auth.exception.SessionNotFoundException;
 import com.eventhub.eventapp.common.exception.dto.ErrorResponseDTO;
 import com.eventhub.eventapp.common.exception.dto.ValidationErrorResponseDTO;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
@@ -60,6 +62,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleUserNotFound(UserNotFoundException ex){
         return error(ErrorCode.USER_NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(SessionNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleSessionNotFound(SessionNotFoundException ex) {
+        return error(ErrorCode.SESSION_NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(RefreshTokenAlreadyUsedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleRefreshTokenAlreadyUsed(RefreshTokenAlreadyUsedException ex) {
+        return error(ErrorCode.REFRESH_TOKEN_ALREADY_USED, ex.getMessage());
     }
 
     @ExceptionHandler(EventNotFoundException.class)

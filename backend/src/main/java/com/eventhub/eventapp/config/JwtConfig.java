@@ -8,6 +8,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -30,8 +32,12 @@ public class JwtConfig
     }
 
     @Bean
-    public JwtDecoder accessJwtDecoder( @Qualifier("accessJwtSecretKey") SecretKey secretKey){
-        return NimbusJwtDecoder.withSecretKey(secretKey).build();
+    public JwtDecoder accessJwtDecoder(@Qualifier("accessJwtSecretKey") SecretKey secretKey,
+                                       SessionTokenValidator sessionValidator) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey).build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefault(), sessionValidator));
+        return decoder;
     }
 
     @Bean

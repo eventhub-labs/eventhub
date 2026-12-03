@@ -78,6 +78,10 @@ public class OpenApiConfig {
                 }
                 if (path.equals("/auth/refresh")) {
                     unauthorized.add(ErrorCode.INVALID_REFRESH_TOKEN);
+                    responses.addApiResponse("409", errorResponse(ErrorCode.REFRESH_TOKEN_ALREADY_USED));
+                }
+                if (path.equals("/auth/sessions/{id}")) {
+                    responses.addApiResponse("404", errorResponse(ErrorCode.SESSION_NOT_FOUND));
                 }
                 responses.addApiResponse("401", errorResponse(unauthorized.toArray(ErrorCode[]::new)));
                 if (path.equals("/auth/register") || (path.equals("/users/me")
