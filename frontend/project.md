@@ -53,7 +53,7 @@ project-root/
 | Glass UI           | website-glass (https://websiteglass.com)             | shadcn registry: `https://websiteglass.com/r/glass.json` |
 | Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.ts`                 |
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
-| Forms + validation | TODO — e.g. React Hook Form + Zod                    |                                                          |
+| Forms + validation | React Hook Form + Zod (`@hookform/resolvers`)        | schemas live next to the feature (`*-schema.ts`)         |
 | Client state       | TODO — e.g. React context / Zustand (only if needed) |                                                          |
 | Testing            | TODO — e.g. Vitest + Testing Library                 |                                                          |
 | Lint / format      | ESLint + Prettier                                    |                                                          |
@@ -131,6 +131,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | Date       | Decision                        | Reason                             |
 | ---------- | ------------------------------- | ---------------------------------- |
 | 2026-12-02 | React + Vite instead of Next.js | backend is separate; SPA is enough |
+| 2026-12-03 | React Hook Form + Zod for forms | custom inline errors instead of browser validation; rules mirror backend DTOs |
 | TODO       |                                 |                                    |
 
 ## 11. Current status

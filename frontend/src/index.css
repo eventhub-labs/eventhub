@@ -127,4 +127,16 @@
   html {
     @apply font-sans;
     }
+  /* Chromium browsers (Chrome, Opera GX, Edge) paint an opaque autofill
+     background on the bare <input> box, which shows as a rectangle inside our
+     glass inputs. The browser's background can't be overridden directly, so
+     clip it to the text and delay its transition indefinitely instead. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-white);
+    caret-color: var(--color-white);
+    background-clip: text;
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
 }
