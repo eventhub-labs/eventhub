@@ -1,6 +1,6 @@
 package com.eventhub.eventapp.common.exception;
 
-import com.eventhub.eventapp.auth.service.JwtService;
+import com.eventhub.eventapp.auth.service.SessionService;
 import com.eventhub.eventapp.config.ApiSecurityErrorHandler;
 import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
 import com.eventhub.eventapp.event.exception.EventNotFoundException;
@@ -42,7 +42,7 @@ class ApiErrorTests {
     @Autowired
     private UserRepository users;
     @Autowired
-    private JwtService jwtService;
+    private SessionService sessionService;
     @Autowired
     private ObjectMapper mapper;
     @Autowired
@@ -118,14 +118,14 @@ class ApiErrorTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("USER_ALREADY_EXISTS"));
         mvc.perform(get("/users/" + UUID.randomUUID() + "/profile")
-                        .header("Authorization", "Bearer " + jwtService.generateAccessToken(user)))
+                        .header("Authorization", "Bearer " + sessionService.openSession(user.getId(), "Test").accessToken()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 
     @Test
     void frameworkErrorsKeepHeadersAndUseTheApiFormat() throws Exception {
-        String token = jwtService.generateAccessToken(createUser());
+        String token = sessionService.openSession(createUser().getId(), "Test").accessToken();
         mvc.perform(get("/users/not-a-uuid/profile").header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
