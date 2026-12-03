@@ -57,17 +57,16 @@ EventHub is a full-stack application for organizing events, inviting participant
 
 ## API Documentation
 
-With the backend running on port 8080, open [Swagger UI](http://localhost:8080/swagger-ui.html).
-The OpenAPI specification is available as [JSON](http://localhost:8080/v3/api-docs) and [YAML](http://localhost:8080/v3/api-docs.yaml).
+With the existing `backend/.env` configured, run this from the repository root:
+
+```sh
+docker compose up -d
+```
+
+Open [Swagger UI](http://localhost:8082). The OpenAPI specification is available as [JSON](http://localhost:8082/v3/api-docs) and [YAML](http://localhost:8082/v3/api-docs.yaml).
+
+The `swagger` container proxies Swagger UI and API requests to the existing backend. The backend runs on port 8080, PostgreSQL on 5432, and Adminer on 8081.
 
 To try a protected route, run `POST /auth/login` in Swagger UI, copy the `accessToken` from the response, and enter it under **Authorize → bearerAuth**. Swagger UI adds the `Bearer` prefix. For `POST /auth/refresh`, the browser sends the HttpOnly cookie from login on the same origin.
 
-### Swagger on Docker port 8082
-
-With `backend/.env` configured, run this from the repository root:
-
-```sh
-docker compose up -d swagger
-```
-
-Open [Swagger UI](http://127.0.0.1:8082/swagger-ui.html) or the [OpenAPI JSON](http://127.0.0.1:8082/v3/api-docs). The `swagger` service runs the EventHub backend and starts PostgreSQL as a dependency.
+When frontend sources are present, start the frontend with `docker compose --profile frontend up -d`.
