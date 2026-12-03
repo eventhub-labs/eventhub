@@ -51,7 +51,7 @@ project-root/
 | Styling            | Tailwind CSS v4                                      | theme tokens in `src/index.css`                          |
 | UI base            | shadcn/ui                                            | added via `pnpm dlx shadcn@latest add`                   |
 | Glass UI           | website-glass (https://websiteglass.com)             | shadcn registry: `https://websiteglass.com/r/glass.json` |
-| Routing            | TODO — e.g. React Router                             |                                                          |
+| Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.ts`                 |
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
 | Forms + validation | TODO — e.g. React Hook Form + Zod                    |                                                          |
 | Client state       | TODO — e.g. React context / Zustand (only if needed) |                                                          |
@@ -66,7 +66,7 @@ project-root/
 - **Backgrounds:** glass effects need something behind them (gradient, image, blurred shapes).
 - **Colors / typography:** Inter font / Shadcn Neutral Colors / Shadcn Maia style — defined as Tailwind theme tokens.
 - **Responsive:** desktop-first / default tailwindcss supported breakpoints.
-- **Design reference:** ./docs/design - will include all design references if exist.
+- **Design reference:** `./docs/design` - will include all design references if exist.
 - **Component choice rule:** glass component first, plain shadcn/ui fallback, custom only if neither fits.
 
 ## 6. Pages / routes
