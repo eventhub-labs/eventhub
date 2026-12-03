@@ -1,0 +1,157 @@
+# Project: Event-Hub
+
+> Project context for the AI agent and for me. Rules for _how_ the agent works are in `CLAUDE.md`.
+> Fill in every `TODO`. Keep this file up to date when decisions change.
+
+---
+
+## 1. Overview
+
+- **What it is:** EventHub is a full-stack web application for creating and managing events, inviting participants, coordinating dates, and organizing event-related tasks and communication.
+- **Who it's for:** It is designed for groups of friends, teams, communities, and other users who need a simple way to plan and coordinate events together.
+- **Main problem it solves:** EventHub centralizes event planning in one place, reducing the need to manage dates, participants, tasks, and discussions across multiple apps or message threads.
+- **Purpose of this repo:** a learning project for practicing work with an AI coding agent. I write tasks and review all code; the agent implements.
+
+## 2. Scope
+
+### Main features (MVP)
+
+- [ ] — Welcome page
+- [ ] — Login/Register pages
+- [ ] — Login / logout (access + refresh token)
+- [ ] — Dashboard
+- [ ] — User profile page
+
+### Later (not now)
+
+- Events creating
+
+### Out of scope
+
+- Backend development (separate project, owned by someone else / done separately).
+
+## 3. Architecture
+
+```
+project-root/
+├── backend/      # separate app (API), runs in Docker — read-only for the agent
+└── frontend/     # this repo/folder — React SPA, the agent works here
+```
+
+- **Frontend:** single-page app (React + Vite) talking to the backend over HTTP (JSON REST).
+- **Backend:** separate service in `../backend/`. Source of truth for API contracts.
+- **Communication:** `fetch`-based API client in `src/api/`, base URL from `VITE_API_URL`.
+
+## 4. Tech stack
+
+| Area               | Choice                                               | Notes                                                    |
+| ------------------ | ---------------------------------------------------- | -------------------------------------------------------- |
+| Framework          | React 19 + TypeScript (strict)                       | function components + hooks                              |
+| Build tool         | Vite                                                 |                                                          |
+| Styling            | Tailwind CSS v4                                      | theme tokens in `src/index.css`                          |
+| UI base            | shadcn/ui                                            | added via `pnpm dlx shadcn@latest add`                   |
+| Glass UI           | website-glass (https://websiteglass.com)             | shadcn registry: `https://websiteglass.com/r/glass.json` |
+| Routing            | TODO — e.g. React Router                             |                                                          |
+| Server state       | TODO — e.g. TanStack Query                           |                                                          |
+| Forms + validation | TODO — e.g. React Hook Form + Zod                    |                                                          |
+| Client state       | TODO — e.g. React context / Zustand (only if needed) |                                                          |
+| Testing            | TODO — e.g. Vitest + Testing Library                 |                                                          |
+| Lint / format      | ESLint + Prettier                                    |                                                          |
+
+> Note: website-glass lists Next.js among its tech; we use Vite. Components are copied as source, so they should work in Vite — if one relies on Next-specific APIs, the agent must flag it rather than work around it silently.
+
+## 5. Design & UI
+
+- **Visual style:** glassmorphism / Apple "Liquid Glass" / dark mode.
+- **Backgrounds:** glass effects need something behind them (gradient, image, blurred shapes).
+- **Colors / typography:** Inter font / Shadcn Neutral Colors / Shadcn Maia style — defined as Tailwind theme tokens.
+- **Responsive:** desktop-first / default tailwindcss supported breakpoints.
+- **Design reference:** ./docs/design - will include all design references if exist.
+- **Component choice rule:** glass component first, plain shadcn/ui fallback, custom only if neither fits.
+
+## 6. Pages / routes
+
+| Route       | Page          | Auth required | Description                                                                             |
+| ----------- | ------------- | ------------- | --------------------------------------------------------------------------------------- |
+| `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages |
+| `/login`    | Login Page    | no            | Login page with form                                                                    |
+| `/register` | Register Page | no            | Register page with form                                                                 |
+
+## 7. Authentication (frontend side)
+
+- **Method:** access (store in memory) + refresh tokens (implemented by the backend).
+- Details from backend:
+  - Where cookise stored: httpOnly cookies - refresh token; response body - access token.
+  - When to refresh: on 401, on token expired, no access token in memory
+  - CORS: `credentials: 'include'`
+  - Protected routes redirect to `/login` when not authenticated.
+  - For protected requests, use the accessToken returned by /auth/login
+  - Authorization: Bearer <accessToken>
+  - API client retries once after a successful refresh; on refresh failure → logout + redirect.
+  - Never store tokens in `localStorage` unless the backend design requires it (discuss first).
+
+## 8. Backend API
+
+> Placeholder — the agent should verify everything here against `../backend/` before using it.
+
+- **Base URL (local):** `http://localhost:8080`
+- **API docs:** `http://localhost:8082/v3/api-docs`
+- **Swagger UI** available at `http://localhost:8082`
+- **Where to look in the backend code:**
+  - Routes / controllers — `backend/src/main/java/com/eventhub/eventapp/**/controller/` Check Spring mapping annotations for current endpoints.
+  - DTOs / schemas — `backend/src/main/java/com/eventhub/eventapp/**/dto/` Database migrations are in `backend/src/main/resources/db/migration/`
+  - Auth — `backend/src/main/java/com/eventhub/eventapp/auth/` and `backend/src/main/java/com/eventhub/eventapp/config/`
+
+### Running the backend
+
+- Use dockerfile located inside backend root.
+- Before starting, navigate to `../` and pull repository
+  - After pulling new data, reassemble docker container.
+- Start docker container using:
+
+```bash
+docker compose up -d
+```
+
+- API base URL: `http://localhost:8080`
+
+## 9. Environment variables
+
+Defined in `frontend/.env` (not committed). Template in `frontend/.env.example`.
+
+| Variable       | Example                 | Description      |
+| -------------- | ----------------------- | ---------------- |
+| `VITE_API_URL` | `http://localhost:8080` | backend base URL |
+|                |                         |                  |
+
+## 10. Decisions log
+
+Record important decisions so the agent (and future me) knows why things are the way they are.
+
+| Date       | Decision                        | Reason                             |
+| ---------- | ------------------------------- | ---------------------------------- |
+| 2026-12-02 | React + Vite instead of Next.js | backend is separate; SPA is enough |
+| TODO       |                                 |                                    |
+
+## 11. Current status
+
+- **Phase:** project scaffolding (Vite + TS + Tailwind v4 + shadcn + glass registry)
+- **Done:** —
+- **In progress:** +
+- **Next:** home page
+
+## 12. Task template
+
+How I write tasks for the agent:
+
+```
+Task: <short title>
+Goal: <what should work when done>
+Details:
+- ...
+Acceptance criteria:
+- [ ] ...
+- [ ] ...
+Out of scope: <what NOT to touch>
+Backend: <endpoints involved, if any>
+```

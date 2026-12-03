@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "additionalDirectories": ["../backend"],
+    "deny": [
+      "Edit(../backend/**)",
+      "Write(../backend/**)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  }
+}
