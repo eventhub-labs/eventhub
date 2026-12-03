@@ -63,7 +63,9 @@ export function EventPreviewCard() {
                 tint={option.leading ? 1 : 0.3}
                 tintColor={option.leading ? "255,255,255" : undefined}
                 radius={14}
-                className={option.leading ? "text-neutral-900" : "text-white"}
+                className={
+                  option.leading ? "text-black font-semibold" : "text-white"
+                }
                 contentClassName="flex flex-col items-center py-2"
               >
                 <span className="text-xs opacity-70">{option.weekday}</span>
