@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -30,29 +31,42 @@ public class JwtService {
         this.refreshJwtDecoder = refJwtDec;
     }
 
-    public String generateAccessToken(User user){
+    public String generateAccessToken(User user, UUID sessionId){
 
         Instant now = Instant.now();
 
-        JwtClaimsSet claims = JwtClaimsSet.builder().subject(user.getId().toString()).issuedAt(now).expiresAt(now.plusSeconds(accessTTL)).claim("role", user.getRole().name()).build();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .subject(user.getId().toString()).issuedAt(now).expiresAt(now.plusSeconds(accessTTL))
+                .claim("role", user.getRole().name()).claim("type", "access")
+                .claim("sid", sessionId.toString()).build();
 
         return accessJwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
 
-    public String generateRefreshToken(User user){
+    public String generateRefreshToken(User user, UUID sessionId, long generation, Instant expiresAt){
         Instant now = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(user.getId().toString())
                 .issuedAt(now)
-                .expiresAt(now.plusSeconds(refreshTTL))
+                .expiresAt(expiresAt)
+                .id(UUID.randomUUID().toString())
                 .claim("type", "refresh")
+                .claim("sid", sessionId.toString())
+                .claim("generation", generation)
                 .build();
 
         return  refreshJwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
 
+    public Instant sessionExpiresAt(Instant now) {
+        return now.plusSeconds(refreshTTL);
+    }
+
     public Jwt decodeRefreshToken(String refreshToken){
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new InvalidRefreshTokenException("Invalid refresh token");
+        }
         try {
             Jwt jwt = refreshJwtDecoder.decode(refreshToken);
 

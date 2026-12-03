@@ -24,7 +24,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ApiSecurityErrorHandler errorHandler) {
         http.cors(Customizer.withDefaults());
         http.csrf(AbstractHttpConfigurer::disable);
 
@@ -35,7 +35,13 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
         );
 
-        http.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(accessJwtDecoder)));
+        http.exceptionHandling(errors -> errors
+                .authenticationEntryPoint(errorHandler)
+                .accessDeniedHandler(errorHandler));
+        http.oauth2ResourceServer(oauth -> oauth
+                .jwt(jwt -> jwt.decoder(accessJwtDecoder))
+                .authenticationEntryPoint(errorHandler)
+                .accessDeniedHandler(errorHandler));
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         return http.build();

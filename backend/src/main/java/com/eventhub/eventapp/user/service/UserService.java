@@ -10,21 +10,35 @@ import org.springframework.core.io.Resource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
+import java.util.Objects;
 
 @Service
 public class UserService {
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserFileService fileService;
+    private final TransactionTemplate cleanupTransaction;
 
-    public UserService(UserRepository uRep, PasswordEncoder pEncoder, UserFileService fService){
+    public UserService(UserRepository uRep, PasswordEncoder pEncoder, UserFileService fService,
+                       PlatformTransactionManager transactionManager) {
         this.userRepository = uRep;
         this.passwordEncoder = pEncoder;
         this.fileService = fService;
+        this.cleanupTransaction = new TransactionTemplate(transactionManager);
+        this.cleanupTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.cleanupTransaction.setReadOnly(true);
     }
 
     public PublicUserProfileResponseDTO getPublicProfileInfo(UUID id){
@@ -39,7 +53,7 @@ public class UserService {
 
     @Transactional
     public FullProfileInfoResponseDTO modifyProfileInfo(UUID id, ModifyProfileRequestDTO modifyProfileRequestDTO){
-        User u = this.userRepository.findById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
+        User u = this.userRepository.lockById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
 
         String email = modifyProfileRequestDTO.email() == null
                 ? null
@@ -61,7 +75,7 @@ public class UserService {
             u.setEmail(email);
 
         if(modifyProfileRequestDTO.imgUrl()!=null)
-            u.setUserImg(modifyProfileRequestDTO.imgUrl());
+            replaceImage(u, modifyProfileRequestDTO.imgUrl(), null);
 
         if(modifyProfileRequestDTO.name()!=null)
             u.setName(modifyProfileRequestDTO.name());
@@ -80,7 +94,7 @@ public class UserService {
 
     @Transactional
     public void modifyPassword(UUID id, ModifyPasswordRequestDTO requestDTO){
-        User u = this.userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User does not exist" ));
+        User u = this.userRepository.lockById(id).orElseThrow(() -> new UserNotFoundException("User does not exist" ));
 
         if (!passwordEncoder.matches(requestDTO.currentPassword(), u.getPassword())) {
             throw new InvalidCredentialsException("Current password is incorrect");
@@ -102,11 +116,45 @@ public class UserService {
 
     @Transactional
     public void modifyUserImg(UUID id, MultipartFile file){
-        User u = this.userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User does not exist" ));
+        User u = this.userRepository.lockById(id).orElseThrow(() -> new UserNotFoundException("User does not exist" ));
 
         String path = this.fileService.saveFile(file);
 
-        u.setUserImg(path);
+        replaceImage(u, path, path);
+    }
+
+    private void replaceImage(User user, String replacement, String uploadedFile) {
+        String previous = user.getUserImg();
+        if (Objects.equals(previous, replacement)) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) {
+                    deleteUnusedImage(previous);
+                } else if (status == STATUS_ROLLED_BACK) {
+                    deleteUnusedImage(uploadedFile);
+                }
+            }
+        });
+        user.setUserImg(replacement);
+    }
+
+    private void deleteUnusedImage(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return;
+        }
+        try {
+            // Read committed references in a fresh transaction after the profile transaction completes.
+            cleanupTransaction.executeWithoutResult(status -> {
+                if (!userRepository.existsByUserImg(fileName)) {
+                    fileService.deleteFile(fileName);
+                }
+            });
+        } catch (RuntimeException ex) {
+            log.warn("Could not clean up a profile image after transaction completion", ex);
+        }
     }
 
     public Resource getUserImg(UUID userId) {
