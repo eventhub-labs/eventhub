@@ -5,6 +5,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Page-enter effect, used by <BlurIn>. The content itself is never filtered or
+   faded: `filter` or `opacity` < 1 on an ancestor stops the glass inside it
+   from blurring the page. Instead the content only slides, and a veil on top
+   blurs it with `backdrop-filter`, which leaves the glass underneath intact.
+   - `inline` so var(--blur-in-delay) resolves on the animated element (set
+     per wrapper), not once on :root.
+   - `backwards` fill so delayed elements start in the first frame, while the
+     animation fully detaches once it ends. */
+@theme inline {
+    --animate-blur-in-content: blur-in-content 850ms cubic-bezier(0.22, 1, 0.36, 1) var(--blur-in-delay, 0ms) backwards;
+    --animate-blur-in-veil: blur-in-veil 850ms cubic-bezier(0.22, 1, 0.36, 1) var(--blur-in-delay, 0ms) backwards;
+
+    @keyframes blur-in-content {
+        from {
+            transform: translateY(12px) scale(0.98);
+        }
+        to {
+            transform: none;
+        }
+    }
+
+    @keyframes blur-in-veil {
+        from {
+            backdrop-filter: blur(16px);
+        }
+        to {
+            backdrop-filter: blur(0px);
+        }
+    }
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Figtree Variable', sans-serif;
@@ -127,4 +158,16 @@
   html {
     @apply font-sans;
     }
+  /* Chromium browsers (Chrome, Opera GX, Edge) paint an opaque autofill
+     background on the bare <input> box, which shows as a rectangle inside our
+     glass inputs. The browser's background can't be overridden directly, so
+     clip it to the text and delay its transition indefinitely instead. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-white);
+    caret-color: var(--color-white);
+    background-clip: text;
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
 }

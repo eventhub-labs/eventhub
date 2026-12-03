@@ -32,7 +32,9 @@ export function GlassLinkButton({
   return (
     <Link
       className={cn(
-        "inline-flex rounded-full outline-none transition-[filter,transform] hover:brightness-110 active:scale-95",
+        // No filter on the link itself: a filter on an ancestor stops the glass inside from
+        // blurring the page, so hover feedback lives on the inner surface instead.
+        "group inline-flex rounded-full outline-none transition-transform active:scale-95",
         "focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
         className,
       )}
@@ -41,7 +43,7 @@ export function GlassLinkButton({
       {variant === "solid" ? (
         <span
           className={cn(
-            "inline-flex items-center justify-center rounded-full bg-white text-neutral-900 shadow-lg shadow-black/20",
+            "inline-flex items-center justify-center rounded-full bg-white text-neutral-900 shadow-lg shadow-black/20 transition-[filter] group-hover:brightness-110",
             sizeClasses[size],
           )}
         >
@@ -51,9 +53,14 @@ export function GlassLinkButton({
         <GlassSurface
           tint={0.35}
           radius={999}
-          className={cn("text-white", sizeClasses[size])}
-          contentClassName="flex items-center justify-center"
+          className="text-white"
+          // Size on the content box (not the frame) so the hover overlay below spans the full pill.
+          contentClassName={cn("flex items-center justify-center", sizeClasses[size])}
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-[inherit] bg-white/0 transition-colors group-hover:bg-white/10"
+          />
           {content}
         </GlassSurface>
       )}
