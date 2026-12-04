@@ -135,6 +135,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | 2026-12-03 | React Hook Form + Zod for forms | custom inline errors instead of browser validation; rules mirror backend DTOs |
 | 2026-12-04 | Session in a module store, access token in memory only; restored via `/auth/refresh` in a route loader | no dependency; the API client needs the token outside React |
 | 2026-12-04 | Vitest for function tests only, backend faked by stubbing `fetch` | UI is checked manually; no jsdom / Testing Library / MSW needed |
+| 2026-12-04 | Routes load their page on demand (`lazy`), except welcome and 404 | keeps zod / react-hook-form out of the first download; main chunk 505 → 369 kB |
 | TODO       |                                 |                                    |
 
 ## 11. Current status
