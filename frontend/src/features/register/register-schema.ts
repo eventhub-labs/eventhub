@@ -32,3 +32,5 @@ export const registerSchema = z
   });
 
 export type RegisterFormValues = z.input<typeof registerSchema>;
+/** Values after parsing (trimmed); what handleSubmit receives. */
+export type RegisterFormOutput = z.output<typeof registerSchema>;

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vite";
@@ -15,5 +16,11 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
     },
+  },
+  test: {
+    // Fixed value so tests don't depend on the developer's (uncommitted) .env.
+    env: { VITE_API_URL: "http://api.test" },
+    // Tests stub global fetch; undo it before every test so a stub can't leak.
+    unstubGlobals: true,
   },
 });

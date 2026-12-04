@@ -49,6 +49,7 @@ Run before reporting done, and fix any errors you introduced:
 ```bash
 pnpm typecheck
 pnpm lint
+pnpm test
 pnpm build
 ```
 
@@ -174,5 +175,7 @@ pnpm install          # install dependencies
 pnpm dev              # start dev server
 pnpm typecheck        # tsc --noEmit
 pnpm lint             # eslint
+pnpm test             # vitest, single run
+pnpm test:watch       # vitest, re-runs on change
 pnpm build            # production build
 ```

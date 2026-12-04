@@ -54,8 +54,8 @@ project-root/
 | Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.ts`                 |
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
 | Forms + validation | React Hook Form + Zod (`@hookform/resolvers`)        | schemas live next to the feature (`*-schema.ts`)         |
-| Client state       | TODO — e.g. React context / Zustand (only if needed) |                                                          |
-| Testing            | TODO — e.g. Vitest + Testing Library                 |                                                          |
+| Client state       | Module store + `useSyncExternalStore`                | session only (`src/lib/session-store.ts`); revisit if more client state appears |
+| Testing            | Vitest (Node environment)                            | function tests only, next to the code (`*.test.ts`); no UI rendering |
 | Lint / format      | ESLint + Prettier                                    |                                                          |
 
 > Note: website-glass lists Next.js among its tech; we use Vite. Components are copied as source, so they should work in Vite — if one relies on Next-specific APIs, the agent must flag it rather than work around it silently.
@@ -76,6 +76,7 @@ project-root/
 | `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages |
 | `/login`    | Login Page    | no            | Login page with form                                                                    |
 | `/register` | Register Page | no            | Register page with form                                                                 |
+| `/dashboard` | Dashboard    | yes           | Placeholder; guarded by `requireSession` loader + `ProtectedLayout`                     |
 
 ## 7. Authentication (frontend side)
 
@@ -132,6 +133,8 @@ Record important decisions so the agent (and future me) knows why things are the
 | ---------- | ------------------------------- | ---------------------------------- |
 | 2026-12-02 | React + Vite instead of Next.js | backend is separate; SPA is enough |
 | 2026-12-03 | React Hook Form + Zod for forms | custom inline errors instead of browser validation; rules mirror backend DTOs |
+| 2026-12-04 | Session in a module store, access token in memory only; restored via `/auth/refresh` in a route loader | no dependency; the API client needs the token outside React |
+| 2026-12-04 | Vitest for function tests only, backend faked by stubbing `fetch` | UI is checked manually; no jsdom / Testing Library / MSW needed |
 | TODO       |                                 |                                    |
 
 ## 11. Current status
