@@ -51,7 +51,7 @@ project-root/
 | Styling            | Tailwind CSS v4                                      | theme tokens in `src/index.css`                          |
 | UI base            | shadcn/ui                                            | added via `pnpm dlx shadcn@latest add`                   |
 | Glass UI           | website-glass (https://websiteglass.com)             | shadcn registry: `https://websiteglass.com/r/glass.json` |
-| Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.ts`                 |
+| Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.tsx`                |
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
 | Forms + validation | React Hook Form + Zod (`@hookform/resolvers`)        | schemas live next to the feature (`*-schema.ts`)         |
 | Client state       | Module store + `useSyncExternalStore`                | session only (`src/lib/session-store.ts`); revisit if more client state appears |

@@ -18,14 +18,14 @@ export const router = createBrowserRouter([
       Component: async () => (await import("@/pages/LoginPage")).LoginPage,
     },
     // Shown while the page's code downloads on a direct visit or reload.
-    HydrateFallback: PageLoader,
+    hydrateFallbackElement: <PageLoader variant="auth" />,
   },
   {
     path: "/register",
     lazy: {
       Component: async () => (await import("@/pages/RegisterPage")).RegisterPage,
     },
-    HydrateFallback: PageLoader,
+    hydrateFallbackElement: <PageLoader variant="auth" />,
   },
   {
     // Pathless guard: every child needs a session. The loader restores it after
