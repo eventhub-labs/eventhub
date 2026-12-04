@@ -14,7 +14,7 @@ public class CorsConfig {
     public UrlBasedCorsConfigurationSource corsConfigurationSource(){
         CorsConfiguration cfg = new CorsConfiguration();
 
-        cfg.setAllowedOrigins(List.of("http://localhost5173"));
+        cfg.setAllowedOrigins(List.of("http://localhost:5173"));
         cfg.setAllowedMethods(List.of("*"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
