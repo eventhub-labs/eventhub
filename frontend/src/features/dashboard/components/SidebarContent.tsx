@@ -2,8 +2,14 @@ import { Calendar03Icon, Logout03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router";
 
+import { NewEventButton } from "@/features/dashboard/components/NewEventButton";
 import { SidebarNavItem } from "@/features/dashboard/components/SidebarNavItem";
-import { mainNavItems, navRowClasses, settingsNavItem } from "@/features/dashboard/nav-items";
+import {
+  mainNavItems,
+  navRowClasses,
+  notificationsNavItem,
+  settingsNavItem,
+} from "@/features/dashboard/nav-items";
 import { cn } from "@/lib/utils";
 
 interface SidebarContentProps {
@@ -11,10 +17,20 @@ interface SidebarContentProps {
   isLoggingOut: boolean;
   /** Called when a link is followed, so the mobile drawer can close. */
   onNavigate?: () => void;
+  /**
+   * Drawer only: also shows New event and notifications on phones (below `sm`),
+   * where the top bar hides them to leave room for the page title.
+   */
+  showTopbarActions?: boolean;
 }
 
 // Shared by the desktop sidebar and the mobile drawer.
-export function SidebarContent({ onLogout, isLoggingOut, onNavigate }: SidebarContentProps) {
+export function SidebarContent({
+  onLogout,
+  isLoggingOut,
+  onNavigate,
+  showTopbarActions = false,
+}: SidebarContentProps) {
   return (
     <div className="flex h-full flex-col gap-8 text-white">
       <Link
@@ -25,6 +41,7 @@ export function SidebarContent({ onLogout, isLoggingOut, onNavigate }: SidebarCo
         <HugeiconsIcon icon={Calendar03Icon} size={26} aria-hidden />
         EventHub
       </Link>
+      {showTopbarActions && <NewEventButton className="w-full sm:hidden" />}
       <nav aria-label="Main" className="flex flex-1 flex-col gap-4">
         <ul className="flex flex-col gap-1">
           {mainNavItems.map((item) => (
@@ -34,6 +51,11 @@ export function SidebarContent({ onLogout, isLoggingOut, onNavigate }: SidebarCo
           ))}
         </ul>
         <ul className="mt-auto flex flex-col gap-1 border-t border-white/15 pt-4">
+          {showTopbarActions && (
+            <li className="sm:hidden">
+              <SidebarNavItem item={notificationsNavItem} onNavigate={onNavigate} />
+            </li>
+          )}
           <li>
             <SidebarNavItem item={settingsNavItem} onNavigate={onNavigate} />
           </li>

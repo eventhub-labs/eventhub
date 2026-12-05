@@ -5,6 +5,7 @@ import {
   Home01Icon,
   Mail01Icon,
   Message01Icon,
+  Notification01Icon,
   Settings01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
@@ -26,6 +27,13 @@ export const mainNavItems: readonly NavItem[] = [
 ];
 
 export const settingsNavItem: NavItem = { label: "Settings", icon: Settings01Icon, to: null };
+
+/** In the drawer on phones, where the top bar has no room for its bell. */
+export const notificationsNavItem: NavItem = {
+  label: "Notifications",
+  icon: Notification01Icon,
+  to: null,
+};
 
 /** Shared by nav links and the Log out button so the sidebar rows line up. */
 export const navRowClasses =
