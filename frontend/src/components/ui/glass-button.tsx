@@ -17,12 +17,21 @@ interface GlassButtonProps extends ComponentProps<"button"> {
   tint?: number;
   /** "icon" = circular disc, "capsule" = text pill, "solid" = white high-emphasis pill (ignores tint). */
   variant?: "icon" | "capsule" | "solid";
+  /** EventHub addition (not upstream): "md" = 48 px, "sm" = 40 px (the height of GlassInput). */
+  size?: "md" | "sm";
   children?: ReactNode;
 }
+
+// EventHub addition (not upstream): sizes. Re-apply if this file is re-pulled from the registry.
+const sizeClasses = {
+  md: { icon: "size-12", capsule: "h-12 px-6", solid: "h-12 px-6 text-base" },
+  sm: { icon: "size-10", capsule: "h-10 px-4", solid: "h-10 px-4 text-sm" },
+} as const;
 
 export function GlassButton({
   tint = 0.4,
   variant = "icon",
+  size = "md",
   children,
   className,
   onPointerDown,
@@ -86,7 +95,12 @@ export function GlassButton({
       >
         {/* EventHub addition (not upstream): solid variant. Re-apply if this file is re-pulled from the registry. */}
         {isSolid ? (
-          <span className="flex h-12 w-full items-center justify-center rounded-full bg-white px-6 text-base font-semibold text-neutral-900 shadow-lg shadow-black/20">
+          <span
+            className={cn(
+              "flex w-full items-center justify-center rounded-full bg-white font-semibold text-neutral-900 shadow-lg shadow-black/20",
+              sizeClasses[size].solid,
+            )}
+          >
             {children}
           </span>
         ) : (
@@ -94,7 +108,7 @@ export function GlassButton({
             handleRef={surface}
             tint={tint}
             radius={isIcon ? 999 : 16}
-            className={cn("text-white", isIcon ? "size-12" : "h-12 px-6")}
+            className={cn("text-white", sizeClasses[size][variant])}
             contentClassName="flex items-center justify-center"
           >
             <span className="relative z-10 text-sm font-medium">

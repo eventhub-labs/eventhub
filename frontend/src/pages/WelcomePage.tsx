@@ -7,8 +7,11 @@ import { FeaturesSection } from "@/features/welcome/components/FeaturesSection";
 import { HeroSection } from "@/features/welcome/components/HeroSection";
 import { WelcomeFooter } from "@/features/welcome/components/WelcomeFooter";
 import { WelcomeHeader } from "@/features/welcome/components/WelcomeHeader";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 export function WelcomePage() {
+  useDocumentTitle("EventHub · Plan events together");
+
   // Deliberately not a route loader, which would hold the page back until the
   // server answers. The page shows at once, and the header and hero switch to
   // "Go to dashboard" if the refresh cookie turns out to hold a session.
