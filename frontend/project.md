@@ -28,6 +28,8 @@
 - Router error screen — a root `errorElement` so a failed page load (e.g. offline when opening a page whose code isn't downloaded yet) or an unexpected error shows our own page instead of React Router's default "Unexpected Application Error!"
 - "Couldn't reach the server" screen for protected pages — when the backend is down on a reload, `requireSession` currently redirects to `/login` (no notice) although the session may still be valid; show a retry screen instead
 - Session sync between tabs — logging out (or in) in one tab should update other open tabs right away (e.g. `BroadcastChannel`, no dependency); today another tab only notices on its next API request or reload
+- Invitations badge — count pill on the sidebar's Invitations item (design reference). Waiting for the backend: pending invitations exist in the data (`user_events.status = 'INVITED'`) but no endpoint counts them yet. Ship it with the invitations page, not on the disabled item. Decide the server-state approach first (§4); refresh on dashboard load, every 60 s in visible tabs only, on tab focus and after accept / decline. No pill while loading, on error or at 0; the count goes in the link's screen reader name ("Invitations, 3 pending")
+- Notifications badge — dot on the top bar bell, count on the drawer's Notifications row on phones. Waiting for the backend: no notifications model or endpoint yet (needs an unread count, a list, mark as read). Ship it with a notifications panel behind the bell. Same fetching and refresh as the invitations badge, one timer for both counts; the bell's name carries the count ("Notifications, 2 unread")
 
 ### Out of scope
 

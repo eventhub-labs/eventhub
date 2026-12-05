@@ -28,7 +28,10 @@ const blobs = {
 // Glass surfaces only look like glass when there is colour behind them to blur.
 export function GlowBackground({ variant = "home" }: GlowBackgroundProps) {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#0b0d1f]">
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#0b0d1f]"
+    >
       {blobs[variant].map((classes) => (
         <div key={classes} className={cn("absolute rounded-full", classes)} />
       ))}
