@@ -16,9 +16,9 @@
 
 ### Main features (MVP)
 
-- [ ] — Welcome page
-- [ ] — Login/Register pages
-- [ ] — Login / logout (access + refresh token)
+- [x] — Welcome page
+- [x] — Login/Register pages
+- [x] — Login / logout (access + refresh token)
 - [ ] — Dashboard
 - [ ] — User profile page
 
@@ -153,10 +153,14 @@ Record important decisions so the agent (and future me) knows why things are the
 
 ## 11. Current status
 
-- **Phase:** project scaffolding (Vite + TS + Tailwind v4 + shadcn + glass registry)
-- **Done:** —
-- **In progress:** +
-- **Next:** home page
+- **Phase:** MVP — auth done, signed-in area started
+- **Done:**
+  - Welcome page
+  - Login / Register pages
+  - Login / logout with access + refresh tokens: session restore on reload, signed-in redirects, "session ended" notice; unit + integration tests
+  - Dashboard layout: glass sidebar and top bar, mobile drawer, placeholders for features not built yet, page titles in the browser tab. Dashboard content is still empty; `/profile` is a placeholder
+- **In progress:** —
+- **Next:** user profile page (`/profile`, linked from the avatar menu). Backend: `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`
 
 ## 12. Task template
 
