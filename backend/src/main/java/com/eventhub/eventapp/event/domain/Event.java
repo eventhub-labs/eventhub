@@ -21,8 +21,11 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "creator_user_id", nullable = false, updatable = false)
+    @Column(name = "creator_user_id", updatable = false)
     private UUID creatorUserId;
+
+    @Column(name = "owner_user_id", nullable = false)
+    private UUID ownerUserId;
 
     @Setter
     @Column(nullable = false, length = 100)
@@ -42,6 +45,7 @@ public class Event {
 
     public Event(UUID creatorUserId, String name, String description, Instant date) {
         this.creatorUserId = creatorUserId;
+        this.ownerUserId = creatorUserId;
         this.name = name;
         this.description = description;
         this.date = date;
@@ -50,5 +54,9 @@ public class Event {
     public void updateDate(Instant date, boolean dateApproved) {
         this.date = date;
         this.dateApproved = dateApproved;
+    }
+
+    public void transferOwnership(UUID newOwnerUserId) {
+        this.ownerUserId = newOwnerUserId;
     }
 }

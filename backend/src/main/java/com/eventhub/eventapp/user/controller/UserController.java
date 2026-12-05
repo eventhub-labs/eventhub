@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -88,12 +90,17 @@ public class UserController {
         return ResponseEntity.ok(resource);
     }
 
-//    @DeleteMapping("/me")
-//    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeleteAccountRequestDTO requestDTO){
-//        UUID userId = UUID.fromString(jwt.getSubject());
-//
-//        this.userService.deleteProfile(userId, requestDTO);
-//
-//        return ResponseEntity.noContent().build();
-//    }
+    @DeleteMapping("/me")
+    @Operation(summary = "Permanently delete your account",
+            description = "Requires your password and no owned events. Transfer ownership (the recipient must accept) "
+                    + "or delete all owned events first. Comments remain with a deleted author; memberships, votes, "
+                    + "sessions and the profile image are removed. All access and refresh tokens become invalid.")
+    @ApiResponse(responseCode = "204", description = "Account deleted and refresh cookie cleared")
+    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody DeleteAccountRequestDTO requestDTO) {
+        userService.deleteProfile(UUID.fromString(jwt.getSubject()), requestDTO);
+        ResponseCookie cookie = ResponseCookie.from("refreshToken", "").httpOnly(true).secure(false)
+                .sameSite("Lax").path("/auth/refresh").maxAge(0).build();
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
+    }
 }
