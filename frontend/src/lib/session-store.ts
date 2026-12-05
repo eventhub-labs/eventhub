@@ -1,3 +1,4 @@
+import { forgetSignedIn, rememberSignedIn } from "@/lib/session-hint";
 import type { Session, SessionUser } from "@/types/auth";
 
 // The access token lives only in memory (project.md §7): a reload or new tab
@@ -7,7 +8,11 @@ import type { Session, SessionUser } from "@/types/auth";
 // Refresh a bit early so a request doesn't leave with a token that expires in flight.
 const EXPIRY_MARGIN_MS = 30_000;
 
+/** Why the last session ended: the user logged out, or the server rejected a refresh. */
+export type SessionEndReason = "logout" | "rejected";
+
 let current: Session | null = null;
+let endReason: SessionEndReason | null = null;
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -24,14 +29,25 @@ export function setSession(accessToken: string, user: SessionUser): Session {
     accessTokenExpiresAt: readTokenExpiry(accessToken),
     user,
   };
+  endReason = null;
+  rememberSignedIn();
   notify();
   return current;
 }
 
-export function clearSession() {
+export function clearSession(reason: SessionEndReason = "logout") {
+  // Also without a session in memory (after a reload): a rejected refresh
+  // means the marker is stale either way.
+  forgetSignedIn();
   if (current === null) return;
   current = null;
+  endReason = reason;
   notify();
+}
+
+/** Why the session that was in memory ended; null while signed in or before any session. */
+export function getSessionEndReason(): SessionEndReason | null {
+  return endReason;
 }
 
 export function subscribeSession(listener: () => void): () => void {

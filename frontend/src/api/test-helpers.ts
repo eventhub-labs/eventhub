@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-// Fakes for unit tests that exercise the API layer without a backend.
+// Fakes and helpers for unit tests, which run in Node: no backend, no browser.
 
 // The client only reads `exp` from the token payload; header and signature are placeholders.
 export function tokenExpiringAt(epochSeconds: number): string {
@@ -33,4 +33,36 @@ export function stubFetch(...results: (Response | Error)[]) {
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+/** Gives one test an in-memory localStorage (Node has none). */
+export function stubLocalStorage(): Storage {
+  const items = new Map<string, string>();
+  const storage: Storage = {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => {
+      items.delete(key);
+    },
+    setItem: (key, value) => {
+      items.set(key, String(value));
+    },
+  };
+  vi.stubGlobal("localStorage", storage);
+  return storage;
+}
+
+/** Where a route loader redirected to, or null if it let the page render. */
+export async function redirectTarget(loader: Promise<unknown>): Promise<string | null> {
+  try {
+    await loader;
+    return null;
+  } catch (thrown) {
+    if (thrown instanceof Response) return thrown.headers.get("Location");
+    throw thrown;
+  }
 }

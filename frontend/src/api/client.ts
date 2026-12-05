@@ -77,7 +77,7 @@ async function runRefresh(): Promise<Session> {
   } catch (error) {
     // Only a rejection from the server ends the session. A network or server
     // failure says nothing about the cookie, so the user isn't logged out over it.
-    if (error instanceof ApiError && error.status < 500) clearSession();
+    if (error instanceof ApiError && error.status < 500) clearSession("rejected");
     throw error;
   }
 }

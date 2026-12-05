@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { jsonResponse, stubFetch, tokenExpiringAt } from "@/api/test-helpers";
+import {
+  jsonResponse,
+  redirectTarget,
+  stubFetch,
+  tokenExpiringAt,
+} from "@/api/test-helpers";
 import type { RefreshResponse } from "@/types/auth";
 
 // The loaders remember the server's answer in module state, so every test gets
@@ -28,17 +33,6 @@ const refreshed: RefreshResponse = {
 
 const noValidCookie = () =>
   jsonResponse(401, { code: "INVALID_REFRESH_TOKEN", message: "Invalid refresh token" });
-
-/** Where the loader redirected to, or null if it let the page render. */
-async function redirectTarget(loader: Promise<unknown>): Promise<string | null> {
-  try {
-    await loader;
-    return null;
-  } catch (thrown) {
-    if (thrown instanceof Response) return thrown.headers.get("Location");
-    throw thrown;
-  }
-}
 
 describe("redirectIfSignedIn", () => {
   it("sends a user signed in on this page to the dashboard without asking the server", async () => {

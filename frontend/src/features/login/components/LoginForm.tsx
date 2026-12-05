@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { FormError } from "@/components/FormError";
 import { FormField } from "@/components/FormField";
+import { FormNotice } from "@/components/FormNotice";
 import { PasswordInput } from "@/components/PasswordInput";
 import { GlassButton } from "@/components/ui/glass-button";
 import {
@@ -12,7 +13,12 @@ import {
 import { GlassInput } from "@/components/ui/glass-input";
 import { useLoginForm } from "@/features/login/hooks/useLoginForm";
 
-export function LoginForm() {
+interface LoginFormProps {
+  /** Why the user was sent to log in (session ended, login required). */
+  notice?: string;
+}
+
+export function LoginForm({ notice }: LoginFormProps) {
   const { form, onSubmit } = useLoginForm();
   const {
     register,
@@ -32,6 +38,8 @@ export function LoginForm() {
             Use the email you signed up with.
           </GlassCardDescription>
         </GlassCardHeader>
+
+        <FormNotice message={notice} />
 
         <FormField id="login-email" label="Email" error={errors.email?.message}>
           {(control) => (

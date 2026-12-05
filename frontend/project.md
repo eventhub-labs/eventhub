@@ -91,6 +91,8 @@ project-root/
   - Authorization: Bearer <accessToken>
   - API client retries once after a successful refresh; on refresh failure → logout + redirect.
   - Never store tokens in `localStorage` unless the backend design requires it (discuss first).
+  - The only thing in `localStorage` is the marker `eventhub.had-session` = `"1"` (`src/lib/session-hint.ts`): set when a session starts, removed when one ends. It lets the login page say "Your session has ended" instead of "Please log in to continue", since the backend answers a missing, expired and revoked refresh cookie alike.
+  - Redirects to `/login` may carry `?reason=session-ended` or `?reason=login-required` (`src/features/auth/login-reason.ts`); the login card shows the matching notice. A deliberate "Log out" carries none.
 
 ## 8. Backend API
 
@@ -139,6 +141,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | 2026-12-04 | Routes load their page on demand (`lazy`), except welcome and 404 | keeps zod / react-hook-form out of the first download; main chunk 505 → 369 kB |
 | 2026-12-05 | Separate `integration` test project against the real backend; each run creates its own user and deletes it via `DELETE /users/me` | catches API contract drift the fetch stubs can't; kept out of `pnpm test` so unit tests never need the backend |
 | 2026-12-05 | Public pages restore the session once per page load and then trust memory; welcome restores in the background, `/login` and `/register` wait and redirect signed-in users | welcome page shows instantly (brief button switch accepted); auth forms never show to a signed-in user; no refresh request on every public-page visit |
+| 2026-12-05 | `localStorage` marker (no token) to tell "session ended" from "never signed in"; reason passed to `/login` as a query parameter | the refresh cookie is httpOnly and an expired one is simply gone, so only the browser can remember it had a session; loader redirects can't carry navigation state |
 | TODO       |                                 |                                    |
 
 ## 11. Current status
