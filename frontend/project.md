@@ -26,6 +26,8 @@
 
 - Events creating
 - Router error screen — a root `errorElement` so a failed page load (e.g. offline when opening a page whose code isn't downloaded yet) or an unexpected error shows our own page instead of React Router's default "Unexpected Application Error!"
+- "Couldn't reach the server" screen for protected pages — when the backend is down on a reload, `requireSession` currently redirects to `/login` (no notice) although the session may still be valid; show a retry screen instead
+- Session sync between tabs — logging out (or in) in one tab should update other open tabs right away (e.g. `BroadcastChannel`, no dependency); today another tab only notices on its next API request or reload
 
 ### Out of scope
 
