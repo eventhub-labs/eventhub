@@ -15,10 +15,16 @@ export interface NavItem {
   icon: IconSvgElement;
   /** Null while the page doesn't exist yet; the item shows as "coming soon". */
   to: string | null;
+  /**
+   * Active only on exactly `to`. By default an item also stays active on the
+   * pages below it (e.g. "My events" on `/events/123`).
+   */
+  end?: boolean;
 }
 
 export const mainNavItems: readonly NavItem[] = [
-  { label: "Home", icon: Home01Icon, to: "/dashboard" },
+  // The dashboard root: pages nested under it later shouldn't light up Home too.
+  { label: "Home", icon: Home01Icon, to: "/dashboard", end: true },
   { label: "My events", icon: Calendar01Icon, to: null },
   { label: "Invitations", icon: Mail01Icon, to: null },
   { label: "Calendar", icon: Clock01Icon, to: null },

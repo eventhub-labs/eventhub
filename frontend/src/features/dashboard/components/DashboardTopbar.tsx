@@ -9,6 +9,7 @@ import { EventSearch } from "@/features/dashboard/components/EventSearch";
 import { NewEventButton } from "@/features/dashboard/components/NewEventButton";
 import { UserMenu } from "@/features/dashboard/components/UserMenu";
 import { findPageTitle } from "@/features/dashboard/page-title";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 interface DashboardTopbarProps {
   /** Opens the navigation drawer (small screens only). */
@@ -27,6 +28,8 @@ export function DashboardTopbar({
   isLoggingOut,
 }: DashboardTopbarProps) {
   const title = findPageTitle(useMatches());
+  // The same title in the browser tab as in the bar.
+  useDocumentTitle(title ? `${title} · EventHub` : null);
 
   return (
     <header className="sticky top-4 z-20">
