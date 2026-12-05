@@ -6,6 +6,8 @@ import com.eventhub.eventapp.auth.exception.UserAlreadyExistsException;
 import com.eventhub.eventapp.user.domain.User;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
 import com.eventhub.eventapp.user.repository.UserRepository;
+import com.eventhub.eventapp.event.repository.EventRepository;
+import com.eventhub.eventapp.user.exception.UserOwnsEventsException;
 import org.springframework.core.io.Resource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,13 +29,15 @@ public class UserService {
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
+    private final EventRepository eventRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserFileService fileService;
     private final TransactionTemplate cleanupTransaction;
 
     public UserService(UserRepository uRep, PasswordEncoder pEncoder, UserFileService fService,
-                       PlatformTransactionManager transactionManager) {
+                       PlatformTransactionManager transactionManager, EventRepository eventRepository) {
         this.userRepository = uRep;
+        this.eventRepository = eventRepository;
         this.passwordEncoder = pEncoder;
         this.fileService = fService;
         this.cleanupTransaction = new TransactionTemplate(transactionManager);
@@ -105,13 +109,18 @@ public class UserService {
 
     @Transactional
     public void deleteProfile(UUID id, DeleteAccountRequestDTO requestDTO){
-        User u = this.userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User does not exist" ));
+        User u = this.userRepository.lockById(id).orElseThrow(() -> new UserNotFoundException("User does not exist" ));
 
         if (!passwordEncoder.matches(requestDTO.password(), u.getPassword())) {
             throw new InvalidCredentialsException("Password is incorrect");
         }
 
+        if (eventRepository.existsByOwnerUserId(id)) {
+            throw new UserOwnsEventsException();
+        }
+        replaceImage(u, null, null);
         this.userRepository.delete(u);
+        this.userRepository.flush();
     }
 
     @Transactional

@@ -11,6 +11,9 @@ import com.eventhub.eventapp.user.exception.UserNotFoundException;
 import com.eventhub.eventapp.event.exception.EventNotFoundException;
 import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
 import com.eventhub.eventapp.event.exception.InvalidEventException;
+import com.eventhub.eventapp.event.exception.OwnershipTransferConflictException;
+import com.eventhub.eventapp.event.exception.OwnershipTransferNotFoundException;
+import com.eventhub.eventapp.user.exception.UserOwnsEventsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -87,6 +90,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidEventException.class)
     public ResponseEntity<ErrorResponseDTO> handleInvalidEvent(InvalidEventException ex) {
         return error(ErrorCode.INVALID_EVENT, ex.getMessage());
+    }
+
+    @ExceptionHandler(UserOwnsEventsException.class)
+    public ResponseEntity<ErrorResponseDTO> handleUserOwnsEvents(UserOwnsEventsException ex) {
+        return error(ErrorCode.USER_OWNS_EVENTS, ex.getMessage());
+    }
+
+    @ExceptionHandler(OwnershipTransferConflictException.class)
+    public ResponseEntity<ErrorResponseDTO> handleTransferConflict(OwnershipTransferConflictException ex) {
+        return error(ex.getCode(), ex.getMessage());
+    }
+
+    @ExceptionHandler(OwnershipTransferNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleTransferNotFound(OwnershipTransferNotFoundException ex) {
+        return error(ErrorCode.OWNERSHIP_TRANSFER_NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

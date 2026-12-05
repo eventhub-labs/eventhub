@@ -7,6 +7,6 @@ public record ModifyEventRequestDTO(
         String description,
         Instant date,
         Boolean dateApproved,
-        boolean clearDate
+        Boolean clearDate
 ) {
 }
