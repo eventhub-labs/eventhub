@@ -55,7 +55,7 @@ project-root/
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
 | Forms + validation | React Hook Form + Zod (`@hookform/resolvers`)        | schemas live next to the feature (`*-schema.ts`)         |
 | Client state       | Module store + `useSyncExternalStore`                | session only (`src/lib/session-store.ts`); revisit if more client state appears |
-| Testing            | Vitest (Node environment)                            | function tests only, next to the code (`*.test.ts`); no UI rendering |
+| Testing            | Vitest (Node environment)                            | function tests only, next to the code (`*.test.ts`); no UI rendering. Projects: `unit` (fake backend, `pnpm test`) and `integration` (`*.integration.test.ts`, real backend, `pnpm test:integration`) |
 | Lint / format      | ESLint + Prettier                                    |                                                          |
 
 > Note: website-glass lists Next.js among its tech; we use Vite. Components are copied as source, so they should work in Vite — if one relies on Next-specific APIs, the agent must flag it rather than work around it silently.
@@ -136,6 +136,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | 2026-12-04 | Session in a module store, access token in memory only; restored via `/auth/refresh` in a route loader | no dependency; the API client needs the token outside React |
 | 2026-12-04 | Vitest for function tests only, backend faked by stubbing `fetch` | UI is checked manually; no jsdom / Testing Library / MSW needed |
 | 2026-12-04 | Routes load their page on demand (`lazy`), except welcome and 404 | keeps zod / react-hook-form out of the first download; main chunk 505 → 369 kB |
+| 2026-12-05 | Separate `integration` test project against the real backend; each run creates its own user and deletes it via `DELETE /users/me` | catches API contract drift the fetch stubs can't; kept out of `pnpm test` so unit tests never need the backend |
 | TODO       |                                 |                                    |
 
 ## 11. Current status

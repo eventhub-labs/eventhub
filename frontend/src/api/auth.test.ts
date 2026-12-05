@@ -238,13 +238,6 @@ describe("registerUser", () => {
     await expect(result).rejects.toMatchObject({ cause });
     expect(getSession()).toBeNull();
   });
-
-  // Placeholder: the tests above fake the backend, so no user is ever created.
-  // A test against the running backend would leave a user behind until the
-  // backend can delete accounts again.
-  it.todo(
-    "registers a real user on the running backend and deletes it afterwards (needs DELETE /users/me, commented out in UserController.java)",
-  );
 });
 
 describe("logoutUser", () => {

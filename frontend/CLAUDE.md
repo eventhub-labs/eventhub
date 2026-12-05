@@ -175,7 +175,8 @@ pnpm install          # install dependencies
 pnpm dev              # start dev server
 pnpm typecheck        # tsc --noEmit
 pnpm lint             # eslint
-pnpm test             # vitest, single run
-pnpm test:watch       # vitest, re-runs on change
+pnpm test             # vitest unit tests, single run (backend not needed)
+pnpm test:watch       # vitest unit tests, re-runs on change
+pnpm test:integration # *.integration.test.ts against the running backend (VITE_API_URL from .env)
 pnpm build            # production build
 ```
