@@ -4,8 +4,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { GlassLinkButton } from "@/components/GlassLinkButton";
 import { GlassSurface } from "@/components/ui/glass";
 import { EventPreviewCard } from "@/features/welcome/components/EventPreviewCard";
+import { useSession } from "@/hooks/useSession";
 
 export function HeroSection() {
+  const session = useSession();
+
   return (
     <section
       aria-labelledby="hero-heading"
@@ -35,13 +38,22 @@ export function HeroSection() {
         </p>
 
         <div className="flex flex-wrap gap-3 pt-2">
-          <GlassLinkButton to="/register" variant="solid" size="lg">
-            Create free account
-            <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
-          </GlassLinkButton>
-          <GlassLinkButton to="/login" size="lg">
-            I already have an account
-          </GlassLinkButton>
+          {session ? (
+            <GlassLinkButton to="/dashboard" variant="solid" size="lg">
+              Go to dashboard
+              <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
+            </GlassLinkButton>
+          ) : (
+            <>
+              <GlassLinkButton to="/register" variant="solid" size="lg">
+                Create free account
+                <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
+              </GlassLinkButton>
+              <GlassLinkButton to="/login" size="lg">
+                I already have an account
+              </GlassLinkButton>
+            </>
+          )}
         </div>
       </div>
 

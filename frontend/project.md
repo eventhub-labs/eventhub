@@ -25,6 +25,7 @@
 ### Later (not now)
 
 - Events creating
+- Router error screen — a root `errorElement` so a failed page load (e.g. offline when opening a page whose code isn't downloaded yet) or an unexpected error shows our own page instead of React Router's default "Unexpected Application Error!"
 
 ### Out of scope
 
@@ -73,9 +74,9 @@ project-root/
 
 | Route       | Page          | Auth required | Description                                                                             |
 | ----------- | ------------- | ------------- | --------------------------------------------------------------------------------------- |
-| `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages |
-| `/login`    | Login Page    | no            | Login page with form                                                                    |
-| `/register` | Register Page | no            | Register page with form                                                                 |
+| `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages; shows "Go to dashboard" once a session is known (restored in the background, the page doesn't wait) |
+| `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
+| `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/dashboard` | Dashboard    | yes           | Placeholder; guarded by `requireSession` loader + `ProtectedLayout`                     |
 
 ## 7. Authentication (frontend side)
@@ -137,6 +138,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | 2026-12-04 | Vitest for function tests only, backend faked by stubbing `fetch` | UI is checked manually; no jsdom / Testing Library / MSW needed |
 | 2026-12-04 | Routes load their page on demand (`lazy`), except welcome and 404 | keeps zod / react-hook-form out of the first download; main chunk 505 → 369 kB |
 | 2026-12-05 | Separate `integration` test project against the real backend; each run creates its own user and deletes it via `DELETE /users/me` | catches API contract drift the fetch stubs can't; kept out of `pnpm test` so unit tests never need the backend |
+| 2026-12-05 | Public pages restore the session once per page load and then trust memory; welcome restores in the background, `/login` and `/register` wait and redirect signed-in users | welcome page shows instantly (brief button switch accepted); auth forms never show to a signed-in user; no refresh request on every public-page visit |
 | TODO       |                                 |                                    |
 
 ## 11. Current status

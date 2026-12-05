@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { loginUser, logoutUser, registerUser } from "@/api/auth";
 import { ApiError, NetworkError } from "@/api/http";
+import { jsonResponse, stubFetch, tokenExpiringAt } from "@/api/test-helpers";
 import { clearSession, getSession, setSession } from "@/lib/session-store";
 import type {
   LoginRequest,
@@ -31,39 +32,6 @@ const created: RegisterResponse = {
   phone: null,
   accessToken,
 };
-
-// The client only reads `exp` from the token payload; header and signature are placeholders.
-function tokenExpiringAt(epochSeconds: number): string {
-  return `header.${toBase64Url(JSON.stringify({ exp: epochSeconds }))}.signature`;
-}
-
-function toBase64Url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-/**
- * Replaces global fetch for one test; each call gets the next result in order
- * (vite.config.ts restores the real fetch via unstubGlobals).
- */
-function stubFetch(...results: (Response | Error)[]) {
-  let calls = 0;
-  const fetchMock = vi.fn<typeof fetch>(() => {
-    const result = results[calls++];
-    if (result === undefined) {
-      return Promise.reject(new Error(`Unexpected fetch call #${calls}`));
-    }
-    return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
 
 afterEach(() => {
   clearSession();

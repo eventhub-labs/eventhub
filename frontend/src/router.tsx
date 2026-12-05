@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 
 import { PageLoader } from "@/components/PageLoader";
 import { ProtectedLayout } from "@/features/auth/components/ProtectedLayout";
+import { redirectIfSignedIn } from "@/features/auth/optional-session";
 import { requireSession } from "@/features/auth/require-session";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { WelcomePage } from "@/pages/WelcomePage";
@@ -14,6 +15,9 @@ export const router = createBrowserRouter([
   { path: "/", Component: WelcomePage },
   {
     path: "/login",
+    // Runs alongside the code download; a signed-in user goes to the dashboard
+    // before the form ever shows.
+    loader: redirectIfSignedIn,
     lazy: {
       Component: async () => (await import("@/pages/LoginPage")).LoginPage,
     },
@@ -22,6 +26,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/register",
+    loader: redirectIfSignedIn,
     lazy: {
       Component: async () => (await import("@/pages/RegisterPage")).RegisterPage,
     },
