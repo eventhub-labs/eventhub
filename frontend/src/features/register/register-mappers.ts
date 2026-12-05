@@ -1,5 +1,9 @@
 import { ApiError, NetworkError } from "@/api/http";
 import type { RegisterFormOutput } from "@/features/register/register-schema";
+import {
+  GENERIC_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+} from "@/lib/error-messages";
 import type { RegisterRequest } from "@/types/auth";
 
 // Pure functions (no React, no form library) so they can be unit-tested on their own.
@@ -51,13 +55,11 @@ function toFieldErrors(error: unknown): [RegisterField, string][] {
 }
 
 function toFormMessage(error: unknown): string {
-  if (error instanceof NetworkError) {
-    return "Couldn't reach the server. Check your connection and try again.";
-  }
+  if (error instanceof NetworkError) return NETWORK_ERROR_MESSAGE;
   if (error instanceof ApiError && error.code === "USER_ALREADY_EXISTS") {
     return error.message;
   }
-  return "Something went wrong. Please try again.";
+  return GENERIC_ERROR_MESSAGE;
 }
 
 function isRegisterField(field: string): field is RegisterField {

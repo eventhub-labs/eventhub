@@ -18,6 +18,20 @@ export interface RegisterResponse {
   accessToken: string;
 }
 
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  email: string;
+  username: string;
+  name: string | null;
+  surname: string | null;
+  imgUrl: string | null;
+  accessToken: string;
+}
+
 export interface RefreshResponse {
   email: string;
   username: string;

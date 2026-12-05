@@ -1,7 +1,27 @@
 import { apiRequest } from "@/api/client";
 import { ApiError, httpRequest } from "@/api/http";
 import { clearSession, setSession } from "@/lib/session-store";
-import type { RegisterRequest, RegisterResponse, Session } from "@/types/auth";
+import type {
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  RegisterResponse,
+  Session,
+} from "@/types/auth";
+
+export async function loginUser(request: LoginRequest): Promise<Session> {
+  const response = await httpRequest<LoginResponse>("/auth/login", {
+    method: "POST",
+    body: request,
+  });
+  return setSession(response.accessToken, {
+    email: response.email,
+    username: response.username,
+    name: response.name,
+    surname: response.surname,
+    imgUrl: response.imgUrl,
+  });
+}
 
 export async function registerUser(request: RegisterRequest): Promise<Session> {
   const response = await httpRequest<RegisterResponse>("/auth/register", {

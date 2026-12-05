@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 
 import { logoutUser } from "@/api/auth";
 import { NetworkError } from "@/api/http";
+import { NETWORK_ERROR_MESSAGE } from "@/lib/error-messages";
 
 export function useLogout() {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ export function useLogout() {
     } catch (failure) {
       setError(
         failure instanceof NetworkError
-          ? "Couldn't reach the server. Check your connection and try again."
+          ? NETWORK_ERROR_MESSAGE
           : "Couldn't log out. Please try again.",
       );
       setIsPending(false);

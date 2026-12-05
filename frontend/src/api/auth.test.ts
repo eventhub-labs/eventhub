@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { logoutUser, registerUser } from "@/api/auth";
+import { loginUser, logoutUser, registerUser } from "@/api/auth";
 import { ApiError, NetworkError } from "@/api/http";
 import { clearSession, getSession, setSession } from "@/lib/session-store";
 import type {
+  LoginRequest,
+  LoginResponse,
   RefreshResponse,
   RegisterRequest,
   RegisterResponse,
@@ -65,6 +67,76 @@ function stubFetch(...results: (Response | Error)[]) {
 
 afterEach(() => {
   clearSession();
+});
+
+describe("loginUser", () => {
+  const credentials: LoginRequest = {
+    email: "alex@example.com",
+    password: "password123",
+  };
+
+  // Shape copied from a real POST /auth/login response (LoginResponseDTO).
+  const loggedIn: LoginResponse = {
+    email: "alex@example.com",
+    username: "alex",
+    name: "Alex",
+    surname: "Martin",
+    imgUrl: "avatar.png",
+    accessToken,
+  };
+
+  it("posts the credentials as JSON with cookies enabled and no access token", async () => {
+    const fetchMock = stubFetch(jsonResponse(200, loggedIn));
+
+    await loginUser(credentials);
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/auth/login");
+    expect(init?.method).toBe("POST");
+    // Without this the browser drops the httpOnly refresh cookie from the response.
+    expect(init?.credentials).toBe("include");
+    expect(JSON.parse(String(init?.body))).toStrictEqual(credentials);
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.has("Authorization")).toBe(false);
+  });
+
+  it("stores the session from the response and returns it", async () => {
+    stubFetch(jsonResponse(200, loggedIn));
+
+    const session = await loginUser(credentials);
+
+    expect(session).toStrictEqual({
+      accessToken,
+      accessTokenExpiresAt: EXPIRES_AT_SECONDS * 1000,
+      user: {
+        email: "alex@example.com",
+        username: "alex",
+        name: "Alex",
+        surname: "Martin",
+        imgUrl: "avatar.png",
+      },
+    });
+    expect(getSession()).toBe(session);
+  });
+
+  it("rejects with the backend error for wrong credentials and stores no session", async () => {
+    stubFetch(jsonResponse(401, { code: "INVALID_CREDENTIALS", message: "Invalid email or password" }));
+
+    const result = loginUser(credentials);
+
+    await expect(result).rejects.toBeInstanceOf(ApiError);
+    await expect(result).rejects.toMatchObject({ status: 401, code: "INVALID_CREDENTIALS" });
+    expect(getSession()).toBeNull();
+  });
+
+  it("rejects with NetworkError when the server can't be reached", async () => {
+    stubFetch(new TypeError("Failed to fetch"));
+
+    await expect(loginUser(credentials)).rejects.toBeInstanceOf(NetworkError);
+    expect(getSession()).toBeNull();
+  });
 });
 
 describe("registerUser", () => {
