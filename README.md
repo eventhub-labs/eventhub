@@ -57,6 +57,39 @@ EventHub is a full-stack application for organizing events, inviting participant
 
 ## API Documentation
 
+### Event ownership and account deletion
+
+Events have an immutable original `creatorUserId` and a current `ownerUserId`.
+Only the current owner can edit or delete an event. Creating an event also adds
+its creator as an accepted participant.
+
+- `GET /events/owned` lists the authenticated user's owned events.
+- `POST /events/{id}/ownership-transfers` takes `{ "recipientUserId": "UUID" }`.
+  The recipient must already be an `ACCEPTED` participant. Only one offer may be pending.
+- `GET /events/ownership-transfers/incoming` lists offers awaiting the user's decision.
+- `GET /events/{id}/ownership-transfers/current` returns the pending offer to its
+  owner or recipient, or `204` to the owner when no offer exists.
+- The selected recipient confirms or declines with
+  `POST /events/{id}/ownership-transfers/{transferId}/accept` or `/decline`.
+- The owner cancels with `DELETE /events/{id}/ownership-transfers/{transferId}`.
+
+An offer grants no ownership until accepted. Acceptance rechecks participation;
+the previous owner remains a participant. Invitation management is still in progress,
+so these endpoints operate on existing accepted memberships.
+
+`DELETE /users/me` takes `{ "password": "your password" }`. It returns
+`409 USER_OWNS_EVENTS` until every owned event has been transferred and accepted,
+or deleted. Successful deletion invalidates every session, clears the refresh cookie,
+removes memberships and votes, and cleans up the unused uploaded avatar after commit.
+Events transferred to other users remain, with `creatorUserId: null`.
+`GET /events/{id}/comments` preserves comment text and returns `authorDeleted: true`,
+null author identifiers and `authorName: "Deleted user"` for deleted accounts.
+The frontend can localize that label using `authorDeleted`.
+
+Flyway migration V4 backfills existing event owners from their creators. Existing
+migrations are unchanged. Rebuild the backend to apply it; no database reset is needed.
+Event archival and automatic ownership assignment are not implemented.
+
 With the existing `backend/.env` configured, run this from the repository root:
 
 ```sh

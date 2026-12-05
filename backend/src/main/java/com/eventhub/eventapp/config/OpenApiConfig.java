@@ -73,8 +73,24 @@ public class OpenApiConfig {
                 if (path.startsWith("/users")) {
                     responses.addApiResponse("404", errorResponse(ErrorCode.USER_NOT_FOUND));
                 }
-                if (path.equals("/auth/login") || path.equals("/users/me/password")) {
+                if (path.equals("/auth/login") || path.equals("/users/me/password")
+                        || (path.equals("/users/me") && method == HttpMethod.DELETE)) {
                     unauthorized.add(ErrorCode.INVALID_CREDENTIALS);
+                }
+                if (path.equals("/users/me") && method == HttpMethod.DELETE) {
+                    responses.addApiResponse("409", errorResponse(ErrorCode.USER_OWNS_EVENTS));
+                }
+                if (path.startsWith("/events")) {
+                    responses.addApiResponse("403", errorResponse(ErrorCode.ACCESS_DENIED, ErrorCode.EVENT_ACCESS_DENIED));
+                    responses.addApiResponse("404", path.contains("{transferId}")
+                            ? errorResponse(ErrorCode.EVENT_NOT_FOUND, ErrorCode.USER_NOT_FOUND, ErrorCode.OWNERSHIP_TRANSFER_NOT_FOUND)
+                            : errorResponse(ErrorCode.EVENT_NOT_FOUND, ErrorCode.USER_NOT_FOUND));
+                    if (path.endsWith("/ownership-transfers") && method == HttpMethod.POST) {
+                        responses.addApiResponse("409", errorResponse(ErrorCode.OWNERSHIP_TRANSFER_PENDING,
+                                ErrorCode.TRANSFER_RECIPIENT_NOT_ACCEPTED));
+                    } else if (path.endsWith("/accept")) {
+                        responses.addApiResponse("409", errorResponse(ErrorCode.TRANSFER_RECIPIENT_NOT_ACCEPTED));
+                    }
                 }
                 if (path.equals("/auth/refresh")) {
                     unauthorized.add(ErrorCode.INVALID_REFRESH_TOKEN);
@@ -88,7 +104,9 @@ public class OpenApiConfig {
                         && method == HttpMethod.PATCH)) {
                     responses.addApiResponse("409", errorResponse(ErrorCode.USER_ALREADY_EXISTS));
                 }
-                ApiResponse badRequest = errorResponse(ErrorCode.INVALID_REQUEST);
+                ApiResponse badRequest = path.startsWith("/events") && operation.getRequestBody() != null
+                        ? errorResponse(ErrorCode.INVALID_REQUEST, ErrorCode.INVALID_EVENT)
+                        : errorResponse(ErrorCode.INVALID_REQUEST);
                 if (operation.getRequestBody() != null && !path.equals("/users/me/img")) {
                     MediaType media = badRequest.getContent().get("application/json");
                     media.setSchema(new Schema<>().oneOf(List.of(
@@ -96,7 +114,7 @@ public class OpenApiConfig {
                             new Schema<>().$ref("#/components/schemas/ValidationErrorResponseDTO"))));
                     media.addExamples("VALIDATION_ERROR", new Example().summary(ErrorCode.VALIDATION_ERROR.getDescription())
                             .value(Map.of("code", "VALIDATION_ERROR", "errors", Map.of("email", "must be a well-formed email address"))));
-                    badRequest.setDescription("INVALID_REQUEST or VALIDATION_ERROR. See examples.");
+                    badRequest.setDescription(badRequest.getDescription() + ", VALIDATION_ERROR. See examples.");
                 }
                 responses.addApiResponse("400", badRequest);
                 if (operation.getRequestBody() != null) {

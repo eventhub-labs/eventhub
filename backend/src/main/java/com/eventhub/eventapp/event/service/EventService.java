@@ -7,6 +7,7 @@ import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
 import com.eventhub.eventapp.event.exception.EventNotFoundException;
 import com.eventhub.eventapp.event.exception.InvalidEventException;
 import com.eventhub.eventapp.event.repository.EventRepository;
+import com.eventhub.eventapp.event.repository.EventParticipantRepository;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
 import com.eventhub.eventapp.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -15,16 +16,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class EventService {
 
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final EventParticipantRepository participants;
 
-    public EventService(EventRepository eventRepository, UserRepository userRepository) {
+    public EventService(EventRepository eventRepository, UserRepository userRepository,
+                        EventParticipantRepository participants) {
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.participants = participants;
     }
 
     @Transactional
@@ -35,9 +40,8 @@ public class EventService {
             throw new InvalidEventException("Event request is required");
         }
 
-        if (!userRepository.existsById(creatorUserId)) {
-            throw new UserNotFoundException("User does not exist");
-        }
+        userRepository.lockById(creatorUserId)
+                .orElseThrow(() -> new UserNotFoundException("User does not exist"));
 
         Event event = new Event(
                 creatorUserId,
@@ -46,7 +50,24 @@ public class EventService {
                 request.date()
         );
 
-        return eventRepository.save(event);
+        Event saved = eventRepository.saveAndFlush(event);
+        participants.addCreator(saved.getId(), creatorUserId);
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Event> getOwnedEvents(UUID userId) {
+        return eventRepository.findByOwnerUserIdOrderByNameAscIdAsc(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Event getEvent(UUID eventId, UUID requesterUserId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException("Event does not exist"));
+        if (!event.getOwnerUserId().equals(requesterUserId) && !participants.isAccepted(eventId, requesterUserId)) {
+            throw new EventAccessDeniedException("Only the owner or an accepted participant can view this event");
+        }
+        return event;
     }
 
     @Transactional
@@ -63,13 +84,14 @@ public class EventService {
 
         Event event = getOwnedEvent(eventId, requesterUserId);
 
-        if (request.clearDate() && request.date() != null) {
+        boolean clearDate = Boolean.TRUE.equals(request.clearDate());
+        if (clearDate && request.date() != null) {
             throw new InvalidEventException("Cannot set and clear event date at the same time");
         }
 
         Instant date = event.getDate();
         boolean dateApproved = event.isDateApproved();
-        if (request.clearDate()) {
+        if (clearDate) {
             date = null;
             dateApproved = false;
         } else if (request.date() != null) {
@@ -100,12 +122,14 @@ public class EventService {
         Objects.requireNonNull(eventId, "eventId must not be null");
         Objects.requireNonNull(requesterUserId, "requesterUserId must not be null");
 
-        Event event = eventRepository.findById(eventId)
+        userRepository.lockById(requesterUserId)
+                .orElseThrow(() -> new UserNotFoundException("User does not exist"));
+        Event event = eventRepository.lockById(eventId)
                 .orElseThrow(() -> new EventNotFoundException("Event does not exist"));
 
-        if (!event.getCreatorUserId().equals(requesterUserId)) {
+        if (!event.getOwnerUserId().equals(requesterUserId)) {
             throw new EventAccessDeniedException(
-                    "Only the event creator can modify or delete it"
+                    "Only the event owner can modify or delete it"
             );
         }
 

@@ -4,6 +4,8 @@ import com.eventhub.eventapp.auth.service.SessionService;
 import com.eventhub.eventapp.user.domain.Role;
 import com.eventhub.eventapp.user.domain.User;
 import com.eventhub.eventapp.user.dto.ModifyProfileRequestDTO;
+import com.eventhub.eventapp.user.dto.DeleteAccountRequestDTO;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
 import com.eventhub.eventapp.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -68,6 +70,8 @@ class AvatarTests {
     private MockMvc mvc;
     @Autowired
     private SessionService sessionService;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private final Set<UUID> createdUsers = new HashSet<>();
 
@@ -92,6 +96,28 @@ class AvatarTests {
         assertFalse(Files.exists(storage.resolve(oldFile)));
         assertEquals("new", Files.readString(storage.resolve(newFile)));
         assertEquals(1, fileCount());
+    }
+
+    @Test
+    void deletingAccountCleansAvatarOnlyAfterSuccessfulCommit() throws IOException {
+        UUID userId = createUser();
+        User user = users.findById(userId).orElseThrow();
+        user.setPassword(passwordEncoder.encode("delete-password"));
+        users.saveAndFlush(user);
+        userService.modifyUserImg(userId, image("avatar"));
+        String oldFile = avatar(userId);
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            userService.deleteProfile(userId, new DeleteAccountRequestDTO("delete-password"));
+            assertTrue(Files.exists(storage.resolve(oldFile)));
+            status.setRollbackOnly();
+        });
+        assertTrue(users.existsById(userId));
+        assertEquals(oldFile, avatar(userId));
+        assertTrue(Files.exists(storage.resolve(oldFile)));
+        userService.deleteProfile(userId, new DeleteAccountRequestDTO("delete-password"));
+        createdUsers.remove(userId);
+        assertFalse(users.existsById(userId));
+        assertFalse(Files.exists(storage.resolve(oldFile)));
     }
 
     @Test
