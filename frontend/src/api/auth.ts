@@ -1,16 +1,7 @@
+import { apiRequest } from "@/api/client";
 import { ApiError, httpRequest } from "@/api/http";
 import { clearSession, setSession } from "@/lib/session-store";
-import type {
-  RefreshResponse,
-  RegisterRequest,
-  RegisterResponse,
-  Session,
-} from "@/types/auth";
-
-// How long to wait before retrying a refresh that lost a race with another tab.
-const REFRESH_RACE_RETRY_MS = 1000;
-
-let pendingRefresh: Promise<Session> | null = null;
+import type { RegisterRequest, RegisterResponse, Session } from "@/types/auth";
 
 export async function registerUser(request: RegisterRequest): Promise<Session> {
   const response = await httpRequest<RegisterResponse>("/auth/register", {
@@ -28,45 +19,18 @@ export async function registerUser(request: RegisterRequest): Promise<Session> {
 }
 
 /**
- * Gets a new access token using the httpOnly refresh cookie and stores the session.
- * Callers at the same time share one request: the backend rotates the refresh
- * token on every call, so a second parallel call would be rejected.
+ * Ends the session on the server (which also clears the refresh cookie), then in memory.
+ * Throws on network or server failure and keeps the session: the cookie is
+ * still valid then, so clearing only locally would be undone by a reload.
  */
-export function refreshSession(): Promise<Session> {
-  pendingRefresh ??= runRefresh().finally(() => {
-    pendingRefresh = null;
-  });
-  return pendingRefresh;
-}
-
-async function runRefresh(): Promise<Session> {
+export async function logoutUser(): Promise<void> {
   try {
-    const response = await postRefresh();
-    return setSession(response.accessToken, {
-      email: response.email,
-      username: response.username,
-      name: response.name,
-      surname: response.surname,
-      imgUrl: response.imgUrl,
-    });
+    // apiRequest refreshes an expired token first; the backend only accepts a valid one here.
+    await apiRequest<void>("/auth/logout", { method: "POST" });
   } catch (error) {
-    // Only a rejection from the server ends the session. A network or server
-    // failure says nothing about the cookie, so the user isn't logged out over it.
-    if (error instanceof ApiError && error.status < 500) clearSession();
-    throw error;
+    // A 4xx means the server has no live session for us any more (revoked,
+    // expired, not found), which is the outcome logout wants anyway.
+    if (!(error instanceof ApiError && error.status < 500)) throw error;
   }
-}
-
-async function postRefresh(): Promise<RefreshResponse> {
-  try {
-    return await httpRequest<RefreshResponse>("/auth/refresh", { method: "POST" });
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "REFRESH_TOKEN_ALREADY_USED") {
-      // Another tab rotated the cookie a moment ago (SessionService.refresh).
-      // Once its response lands the browser holds the new cookie, so one retry is enough.
-      await new Promise((resolve) => setTimeout(resolve, REFRESH_RACE_RETRY_MS));
-      return httpRequest<RefreshResponse>("/auth/refresh", { method: "POST" });
-    }
-    throw error;
-  }
+  clearSession();
 }

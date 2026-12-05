@@ -1,4 +1,5 @@
 import { GlowBackground } from "@/components/GlowBackground";
+import { LogoutButton } from "@/features/auth/components/LogoutButton";
 import { useSession } from "@/hooks/useSession";
 
 // Placeholder until the dashboard task; shows the session user so sign-up can be checked end to end.
@@ -17,6 +18,9 @@ export function DashboardPage() {
           </span>
         </p>
         <p className="text-white/60">Your events will show up here.</p>
+        <div className="mt-4">
+          <LogoutButton />
+        </div>
       </main>
     </div>
   );

@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { registerUser } from "@/api/auth";
+import { logoutUser, registerUser } from "@/api/auth";
 import { ApiError, NetworkError } from "@/api/http";
-import { clearSession, getSession } from "@/lib/session-store";
-import type { RegisterRequest, RegisterResponse } from "@/types/auth";
+import { clearSession, getSession, setSession } from "@/lib/session-store";
+import type {
+  RefreshResponse,
+  RegisterRequest,
+  RegisterResponse,
+  SessionUser,
+} from "@/types/auth";
 
-// The client only reads `exp` from the token payload; header and signature are placeholders.
 const EXPIRES_AT_SECONDS = 2_000_000_000;
-const accessToken = `header.${toBase64Url(JSON.stringify({ exp: EXPIRES_AT_SECONDS }))}.signature`;
+const accessToken = tokenExpiringAt(EXPIRES_AT_SECONDS);
 
 const request: RegisterRequest = {
   email: "alex@example.com",
@@ -26,6 +30,11 @@ const created: RegisterResponse = {
   accessToken,
 };
 
+// The client only reads `exp` from the token payload; header and signature are placeholders.
+function tokenExpiringAt(epochSeconds: number): string {
+  return `header.${toBase64Url(JSON.stringify({ exp: epochSeconds }))}.signature`;
+}
+
 function toBase64Url(text: string): string {
   return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -37,11 +46,19 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-/** Replaces global fetch for one test (vite.config.ts restores it via unstubGlobals). */
-function stubFetch(result: Response | Error) {
-  const fetchMock = vi.fn<typeof fetch>(() =>
-    result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
-  );
+/**
+ * Replaces global fetch for one test; each call gets the next result in order
+ * (vite.config.ts restores the real fetch via unstubGlobals).
+ */
+function stubFetch(...results: (Response | Error)[]) {
+  let calls = 0;
+  const fetchMock = vi.fn<typeof fetch>(() => {
+    const result = results[calls++];
+    if (result === undefined) {
+      return Promise.reject(new Error(`Unexpected fetch call #${calls}`));
+    }
+    return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
+  });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -156,4 +173,86 @@ describe("registerUser", () => {
   it.todo(
     "registers a real user on the running backend and deletes it afterwards (needs DELETE /users/me, commented out in UserController.java)",
   );
+});
+
+describe("logoutUser", () => {
+  const user: SessionUser = {
+    email: "alex@example.com",
+    username: "alex",
+    name: "Alex",
+    surname: null,
+    imgUrl: null,
+  };
+
+  // Shape of a POST /auth/refresh response (RefreshResponseDTO).
+  const refreshed: RefreshResponse = { ...user, accessToken };
+
+  const noContent = () => new Response(null, { status: 204 });
+
+  it("ends the session on the server with the access token, then clears it in memory", async () => {
+    setSession(accessToken, user);
+    const fetchMock = stubFetch(noContent());
+
+    await logoutUser();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/auth/logout");
+    expect(init?.method).toBe("POST");
+    // The response clears the refresh cookie, which the browser only applies with credentials.
+    expect(init?.credentials).toBe("include");
+    expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
+    expect(getSession()).toBeNull();
+  });
+
+  it("refreshes an expired access token before logging out", async () => {
+    setSession(tokenExpiringAt(1_000_000_000), user);
+    const fetchMock = stubFetch(jsonResponse(200, refreshed), noContent());
+
+    await logoutUser();
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
+      "http://api.test/auth/refresh",
+      "http://api.test/auth/logout",
+    ]);
+    const [, logoutInit] = fetchMock.mock.calls[1];
+    expect(new Headers(logoutInit?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
+    expect(getSession()).toBeNull();
+  });
+
+  it.each<[string, () => Response[]]>([
+    [
+      "the session was revoked elsewhere",
+      () => [
+        jsonResponse(401, { code: "INVALID_ACCESS_TOKEN", message: "The access token is invalid, expired, or its session is inactive." }),
+        jsonResponse(401, { code: "INVALID_REFRESH_TOKEN", message: "Invalid refresh token" }),
+      ],
+    ],
+    [
+      "the session no longer exists",
+      () => [jsonResponse(404, { code: "SESSION_NOT_FOUND", message: "Session does not exist" })],
+    ],
+  ])("counts it as logged out when %s", async (_case, responses) => {
+    setSession(accessToken, user);
+    stubFetch(...responses());
+
+    await expect(logoutUser()).resolves.toBeUndefined();
+    expect(getSession()).toBeNull();
+  });
+
+  it.each<[string, () => Response | Error, typeof NetworkError | typeof ApiError]>([
+    ["the server can't be reached", () => new TypeError("Failed to fetch"), NetworkError],
+    [
+      "the server fails",
+      () => jsonResponse(500, { code: "INTERNAL_ERROR", message: "An unexpected server error occurred." }),
+      ApiError,
+    ],
+  ])("keeps the session and rejects when %s", async (_case, result, errorType) => {
+    setSession(accessToken, user);
+    stubFetch(result());
+
+    await expect(logoutUser()).rejects.toBeInstanceOf(errorType);
+    // The refresh cookie is still valid on the server, so the user stays signed in.
+    expect(getSession()?.accessToken).toBe(accessToken);
+  });
 });

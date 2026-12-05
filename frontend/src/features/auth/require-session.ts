@@ -1,6 +1,6 @@
 import { redirect } from "react-router";
 
-import { refreshSession } from "@/api/auth";
+import { refreshSession } from "@/api/client";
 import { getSession } from "@/lib/session-store";
 
 // Loader for the protected route branch. Memory is empty after a reload or in
