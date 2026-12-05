@@ -46,21 +46,28 @@ export function DashboardTopbar({
         >
           <HugeiconsIcon icon={Menu01Icon} size={20} aria-hidden />
         </GlassButton>
-        {/* Title and search share the free space. Flex shrinking is weighted by
-            size, so the wider search (20rem basis) gives way several times
-            faster than the title and stops at 10rem; only then is the title cut. */}
-        <h1 className="min-w-0 flex-auto truncate text-xl font-semibold sm:text-2xl">{title}</h1>
-        {/* Search, New event and notifications are placeholders until their features exist. */}
-        <GlassInput
-          type="search"
-          disabled
-          aria-label="Search events (coming soon)"
-          placeholder="Search events"
-          // The input's default ~20-character width would overflow a narrowed field.
-          size={1}
-          icon={<HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />}
-          className="hidden min-w-40 basis-80 md:block"
-        />
+        {/* Title and search share the space between the menu button and the
+            actions. The title doesn't shrink, so the search narrows first
+            (20rem → 10rem). The title's max width leaves room for the search at
+            its 10rem minimum plus the 0.75rem gap; past that point the title is cut.
+            Letting both shrink would trim the title from the start, because flex
+            shrinks every shrinkable item in proportion to its size. */}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <h1 className="max-w-full shrink-0 truncate text-xl font-semibold sm:text-2xl md:max-w-[calc(100%-10.75rem)]">
+            {title}
+          </h1>
+          {/* Search, New event and notifications are placeholders until their features exist. */}
+          <GlassInput
+            type="search"
+            disabled
+            aria-label="Search events (coming soon)"
+            placeholder="Search events"
+            // The input's default ~20-character width would overflow a narrowed field.
+            size={1}
+            icon={<HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />}
+            className="ml-auto hidden min-w-40 basis-80 md:block"
+          />
+        </div>
         {/* Below `sm` these two are in the drawer (SidebarContent `showTopbarActions`),
             so the title keeps its room. */}
         <NewEventButton className="shrink-0 max-sm:hidden" />
