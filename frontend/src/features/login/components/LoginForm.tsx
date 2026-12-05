@@ -1,8 +1,8 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 
+import { FormError } from "@/components/FormError";
 import { FormField } from "@/components/FormField";
+import { FormNotice } from "@/components/FormNotice";
 import { PasswordInput } from "@/components/PasswordInput";
 import { GlassButton } from "@/components/ui/glass-button";
 import {
@@ -11,30 +11,19 @@ import {
   GlassCardHeader,
 } from "@/components/ui/glass-card";
 import { GlassInput } from "@/components/ui/glass-input";
-import {
-  loginSchema,
-  type LoginFormValues,
-} from "@/features/login/login-schema";
+import { useLoginForm } from "@/features/login/hooks/useLoginForm";
 
-const defaultValues: LoginFormValues = {
-  email: "",
-  password: "",
-};
+interface LoginFormProps {
+  /** Why the user was sent to log in (session ended, login required). */
+  notice?: string;
+}
 
-export function LoginForm() {
+export function LoginForm({ notice }: LoginFormProps) {
+  const { form, onSubmit } = useLoginForm();
   const {
     register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(loginSchema),
-    defaultValues,
-    // Don't nag while the user is still typing a field for the first time.
-    mode: "onTouched",
-  });
-
-  // Submission is wired to the backend in the auth task; for now only validation runs.
-  const onSubmit = handleSubmit(() => {});
+    formState: { errors, isSubmitting },
+  } = form;
 
   return (
     <GlassCard tint={0.5} className="w-full rounded-3xl">
@@ -49,6 +38,8 @@ export function LoginForm() {
             Use the email you signed up with.
           </GlassCardDescription>
         </GlassCardHeader>
+
+        <FormNotice message={notice} />
 
         <FormField id="login-email" label="Email" error={errors.email?.message}>
           {(control) => (
@@ -77,8 +68,15 @@ export function LoginForm() {
           )}
         </FormField>
 
-        <GlassButton type="submit" variant="solid" className="mt-2 w-full">
-          Log in
+        <FormError message={errors.root?.server?.message} />
+
+        <GlassButton
+          type="submit"
+          variant="solid"
+          disabled={isSubmitting}
+          className="mt-2 w-full"
+        >
+          {isSubmitting ? "Logging in…" : "Log in"}
         </GlassButton>
 
         <p className="text-center text-sm text-white/80">

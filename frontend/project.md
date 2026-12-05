@@ -25,6 +25,9 @@
 ### Later (not now)
 
 - Events creating
+- Router error screen — a root `errorElement` so a failed page load (e.g. offline when opening a page whose code isn't downloaded yet) or an unexpected error shows our own page instead of React Router's default "Unexpected Application Error!"
+- "Couldn't reach the server" screen for protected pages — when the backend is down on a reload, `requireSession` currently redirects to `/login` (no notice) although the session may still be valid; show a retry screen instead
+- Session sync between tabs — logging out (or in) in one tab should update other open tabs right away (e.g. `BroadcastChannel`, no dependency); today another tab only notices on its next API request or reload
 
 ### Out of scope
 
@@ -51,11 +54,11 @@ project-root/
 | Styling            | Tailwind CSS v4                                      | theme tokens in `src/index.css`                          |
 | UI base            | shadcn/ui                                            | added via `pnpm dlx shadcn@latest add`                   |
 | Glass UI           | website-glass (https://websiteglass.com)             | shadcn registry: `https://websiteglass.com/r/glass.json` |
-| Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.ts`                 |
+| Routing            | React Router v8 (data mode)                          | `createBrowserRouter` in `src/router.tsx`                |
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
 | Forms + validation | React Hook Form + Zod (`@hookform/resolvers`)        | schemas live next to the feature (`*-schema.ts`)         |
-| Client state       | TODO — e.g. React context / Zustand (only if needed) |                                                          |
-| Testing            | TODO — e.g. Vitest + Testing Library                 |                                                          |
+| Client state       | Module store + `useSyncExternalStore`                | session only (`src/lib/session-store.ts`); revisit if more client state appears |
+| Testing            | Vitest (Node environment)                            | function tests only, next to the code (`*.test.ts`); no UI rendering. Projects: `unit` (fake backend, `pnpm test`) and `integration` (`*.integration.test.ts`, real backend, `pnpm test:integration`) |
 | Lint / format      | ESLint + Prettier                                    |                                                          |
 
 > Note: website-glass lists Next.js among its tech; we use Vite. Components are copied as source, so they should work in Vite — if one relies on Next-specific APIs, the agent must flag it rather than work around it silently.
@@ -73,9 +76,10 @@ project-root/
 
 | Route       | Page          | Auth required | Description                                                                             |
 | ----------- | ------------- | ------------- | --------------------------------------------------------------------------------------- |
-| `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages |
-| `/login`    | Login Page    | no            | Login page with form                                                                    |
-| `/register` | Register Page | no            | Register page with form                                                                 |
+| `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages; shows "Go to dashboard" once a session is known (restored in the background, the page doesn't wait) |
+| `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
+| `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
+| `/dashboard` | Dashboard    | yes           | Placeholder; guarded by `requireSession` loader + `ProtectedLayout`                     |
 
 ## 7. Authentication (frontend side)
 
@@ -89,6 +93,8 @@ project-root/
   - Authorization: Bearer <accessToken>
   - API client retries once after a successful refresh; on refresh failure → logout + redirect.
   - Never store tokens in `localStorage` unless the backend design requires it (discuss first).
+  - The only thing in `localStorage` is the marker `eventhub.had-session` = `"1"` (`src/lib/session-hint.ts`): set when a session starts, removed when one ends. It lets the login page say "Your session has ended" instead of "Please log in to continue", since the backend answers a missing, expired and revoked refresh cookie alike.
+  - Redirects to `/login` may carry `?reason=session-ended` or `?reason=login-required` (`src/features/auth/login-reason.ts`); the login card shows the matching notice. A deliberate "Log out" carries none.
 
 ## 8. Backend API
 
@@ -132,6 +138,12 @@ Record important decisions so the agent (and future me) knows why things are the
 | ---------- | ------------------------------- | ---------------------------------- |
 | 2026-12-02 | React + Vite instead of Next.js | backend is separate; SPA is enough |
 | 2026-12-03 | React Hook Form + Zod for forms | custom inline errors instead of browser validation; rules mirror backend DTOs |
+| 2026-12-04 | Session in a module store, access token in memory only; restored via `/auth/refresh` in a route loader | no dependency; the API client needs the token outside React |
+| 2026-12-04 | Vitest for function tests only, backend faked by stubbing `fetch` | UI is checked manually; no jsdom / Testing Library / MSW needed |
+| 2026-12-04 | Routes load their page on demand (`lazy`), except welcome and 404 | keeps zod / react-hook-form out of the first download; main chunk 505 → 369 kB |
+| 2026-12-05 | Separate `integration` test project against the real backend; each run creates its own user and deletes it via `DELETE /users/me` | catches API contract drift the fetch stubs can't; kept out of `pnpm test` so unit tests never need the backend |
+| 2026-12-05 | Public pages restore the session once per page load and then trust memory; welcome restores in the background, `/login` and `/register` wait and redirect signed-in users | welcome page shows instantly (brief button switch accepted); auth forms never show to a signed-in user; no refresh request on every public-page visit |
+| 2026-12-05 | `localStorage` marker (no token) to tell "session ended" from "never signed in"; reason passed to `/login` as a query parameter | the refresh cookie is httpOnly and an expired one is simply gone, so only the browser can remember it had a session; loader redirects can't carry navigation state |
 | TODO       |                                 |                                    |
 
 ## 11. Current status

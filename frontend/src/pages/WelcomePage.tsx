@@ -1,11 +1,21 @@
+import { useEffect } from "react";
+
 import { BlurIn } from "@/components/BlurIn";
 import { GlowBackground } from "@/components/GlowBackground";
+import { restoreOptionalSession } from "@/features/auth/optional-session";
 import { FeaturesSection } from "@/features/welcome/components/FeaturesSection";
 import { HeroSection } from "@/features/welcome/components/HeroSection";
 import { WelcomeFooter } from "@/features/welcome/components/WelcomeFooter";
 import { WelcomeHeader } from "@/features/welcome/components/WelcomeHeader";
 
 export function WelcomePage() {
+  // Deliberately not a route loader, which would hold the page back until the
+  // server answers. The page shows at once, and the header and hero switch to
+  // "Go to dashboard" if the refresh cookie turns out to hold a session.
+  useEffect(() => {
+    void restoreOptionalSession();
+  }, []);
+
   return (
     <div className="relative isolate min-h-svh px-6">
       <GlowBackground />
