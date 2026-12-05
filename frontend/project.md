@@ -79,7 +79,10 @@ project-root/
 | `/`         | Welcome       | no            | Welcome page with short site info and links to redirect user to auth or dashboard pages; shows "Go to dashboard" once a session is known (restored in the background, the page doesn't wait) |
 | `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
-| `/dashboard` | Dashboard    | yes           | Placeholder; guarded by `requireSession` loader + `ProtectedLayout`                     |
+| `/dashboard` | Dashboard    | yes           | Empty content for now; guarded by `requireSession` loader + `ProtectedLayout`           |
+| `/profile`  | Profile       | yes           | Placeholder; linked from the avatar menu                                                |
+
+Signed-in pages render inside `DashboardLayout` (`src/features/dashboard/`): glass sidebar (a left drawer below `lg`) and top bar. The top bar title comes from the route `handle: { title }`. Nav items whose page doesn't exist yet show as "coming soon" (`to: null` in `nav-items.ts`).
 
 ## 7. Authentication (frontend side)
 

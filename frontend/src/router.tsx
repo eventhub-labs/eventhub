@@ -4,6 +4,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { ProtectedLayout } from "@/features/auth/components/ProtectedLayout";
 import { redirectIfSignedIn } from "@/features/auth/optional-session";
 import { requireSession } from "@/features/auth/require-session";
+import type { PageHandle } from "@/features/dashboard/page-title";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { WelcomePage } from "@/pages/WelcomePage";
 
@@ -37,14 +38,31 @@ export const router = createBrowserRouter([
     // a reload (PageLoader shows meanwhile, also covering lazy children) or
     // redirects to /login.
     loader: requireSession,
-    HydrateFallback: PageLoader,
+    hydrateFallbackElement: <PageLoader variant="dashboard" />,
     Component: ProtectedLayout,
     children: [
       {
-        path: "/dashboard",
+        // Pathless frame (sidebar + top bar); it stays mounted while its pages switch.
         lazy: {
-          Component: async () => (await import("@/pages/DashboardPage")).DashboardPage,
+          Component: async () =>
+            (await import("@/features/dashboard/components/DashboardLayout")).DashboardLayout,
         },
+        children: [
+          {
+            path: "/dashboard",
+            handle: { title: "Home" } satisfies PageHandle,
+            lazy: {
+              Component: async () => (await import("@/pages/DashboardPage")).DashboardPage,
+            },
+          },
+          {
+            path: "/profile",
+            handle: { title: "Profile" } satisfies PageHandle,
+            lazy: {
+              Component: async () => (await import("@/pages/ProfilePage")).ProfilePage,
+            },
+          },
+        ],
       },
     ],
   },
