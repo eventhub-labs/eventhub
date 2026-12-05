@@ -39,7 +39,9 @@ export function UserMenu({ onLogout, isLoggingOut }: UserMenuProps) {
     <GlassDropdownMenu>
       <GlassDropdownTrigger
         aria-label={`Account menu for ${displayName}`}
-        className="group flex shrink-0 items-center gap-1 rounded-full p-1 focus-visible:ring-2 focus-visible:ring-white/70 hover:brightness-125 transition"
+        // No vertical padding: the 40 px avatar is the button's height, like the
+        // other top bar controls. Right padding only next to the chevron (sm+).
+        className="group flex shrink-0 items-center gap-1 rounded-full sm:pr-1 focus-visible:ring-2 focus-visible:ring-white/70 hover:brightness-125 transition"
       >
         <span
           aria-hidden

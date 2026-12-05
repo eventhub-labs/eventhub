@@ -11,9 +11,9 @@ interface NewEventButtonProps {
 // drawer, which shows it on phones instead of the top bar.
 export function NewEventButton({ className }: NewEventButtonProps) {
   return (
-    <GlassButton variant="solid" disabled className={className}>
-      <span className="flex items-center gap-2">
-        <HugeiconsIcon icon={Add01Icon} size={18} aria-hidden />
+    <GlassButton variant="solid" size="sm" disabled className={className}>
+      <span className="flex items-center gap-1.5">
+        <HugeiconsIcon icon={Add01Icon} size={16} aria-hidden />
         New event
         <span className="sr-only"> (coming soon)</span>
       </span>

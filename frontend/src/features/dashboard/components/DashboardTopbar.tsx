@@ -1,11 +1,11 @@
-import { Menu01Icon, Notification01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { Menu01Icon, Notification01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Ref } from "react";
 import { useMatches } from "react-router";
 
 import { GlassSurface } from "@/components/ui/glass";
 import { GlassButton } from "@/components/ui/glass-button";
-import { GlassInput } from "@/components/ui/glass-input";
+import { EventSearch } from "@/features/dashboard/components/EventSearch";
 import { NewEventButton } from "@/features/dashboard/components/NewEventButton";
 import { UserMenu } from "@/features/dashboard/components/UserMenu";
 import { findPageTitle } from "@/features/dashboard/page-title";
@@ -37,8 +37,10 @@ export function DashboardTopbar({
         // Wider left padding once the title, not the menu button, starts the bar.
         contentClassName="flex items-center gap-2 p-2.5 sm:gap-3 lg:pl-6"
       >
+        {/* Every control is 40 px (`size="sm"`), the height of the search field. */}
         <GlassButton
           ref={navButtonRef}
+          size="sm"
           aria-label="Open navigation"
           aria-expanded={isNavOpen}
           onClick={onOpenNav}
@@ -56,22 +58,13 @@ export function DashboardTopbar({
           <h1 className="max-w-full shrink-0 truncate text-xl font-semibold sm:text-2xl md:max-w-[calc(100%-10.75rem)]">
             {title}
           </h1>
-          {/* Search, New event and notifications are placeholders until their features exist. */}
-          <GlassInput
-            type="search"
-            disabled
-            aria-label="Search events (coming soon)"
-            placeholder="Search events"
-            // The input's default ~20-character width would overflow a narrowed field.
-            size={1}
-            icon={<HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />}
-            className="ml-auto hidden min-w-40 basis-80 md:block"
-          />
+          {/* Below `md` the search is in the drawer (SidebarContent `showTopbarActions`). */}
+          <EventSearch className="ml-auto hidden min-w-40 basis-80 md:block" />
         </div>
-        {/* Below `sm` these two are in the drawer (SidebarContent `showTopbarActions`),
-            so the title keeps its room. */}
+        {/* Below `sm` these two are in the drawer too, so the title keeps its room. */}
         <NewEventButton className="shrink-0 max-sm:hidden" />
         <GlassButton
+          size="sm"
           disabled
           aria-label="Notifications (coming soon)"
           className="shrink-0 max-sm:hidden"

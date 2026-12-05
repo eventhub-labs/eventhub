@@ -2,6 +2,7 @@ import { Calendar03Icon, Logout03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router";
 
+import { EventSearch } from "@/features/dashboard/components/EventSearch";
 import { NewEventButton } from "@/features/dashboard/components/NewEventButton";
 import { SidebarNavItem } from "@/features/dashboard/components/SidebarNavItem";
 import {
@@ -18,8 +19,9 @@ interface SidebarContentProps {
   /** Called when a link is followed, so the mobile drawer can close. */
   onNavigate?: () => void;
   /**
-   * Drawer only: also shows New event and notifications on phones (below `sm`),
-   * where the top bar hides them to leave room for the page title.
+   * Drawer only: also shows the top bar controls that the top bar hides to
+   * leave room for the page title: search below `md`, New event and
+   * notifications below `sm`.
    */
   showTopbarActions?: boolean;
 }
@@ -41,7 +43,12 @@ export function SidebarContent({
         <HugeiconsIcon icon={Calendar03Icon} size={26} aria-hidden />
         EventHub
       </Link>
-      {showTopbarActions && <NewEventButton className="w-full sm:hidden" />}
+      {showTopbarActions && (
+        <div className="flex flex-col gap-3 md:hidden">
+          <EventSearch />
+          <NewEventButton className="w-full sm:hidden" />
+        </div>
+      )}
       <nav aria-label="Main" className="flex flex-1 flex-col gap-4">
         <ul className="flex flex-col gap-1">
           {mainNavItems.map((item) => (
