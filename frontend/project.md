@@ -62,6 +62,7 @@ project-root/
 | Server state       | TODO — e.g. TanStack Query                           |                                                          |
 | Forms + validation | React Hook Form + Zod (`@hookform/resolvers`)        | schemas live next to the feature (`*-schema.ts`)         |
 | Client state       | Module store + `useSyncExternalStore`                | session only (`src/lib/session-store.ts`); revisit if more client state appears |
+| Markdown           | `react-markdown` + `remark-gfm`                      | `MarkdownContent` renders user text safely (no raw HTML, no images); `MarkdownEditor` = glass textarea + toolbar + preview |
 | Testing            | Vitest (Node environment)                            | function tests only, next to the code (`*.test.ts`); no UI rendering. Projects: `unit` (fake backend, `pnpm test`) and `integration` (`*.integration.test.ts`, real backend, `pnpm test:integration`) |
 | Lint / format      | ESLint + Prettier                                    |                                                          |
 
@@ -84,7 +85,7 @@ project-root/
 | `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/dashboard` | Dashboard    | yes           | Empty content for now; guarded by `requireSession` loader + `ProtectedLayout`           |
-| `/profile`  | Profile       | yes           | Header, personal information, password, delete account; UI only for now (nothing is saved). Linked from the avatar menu |
+| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account; UI only for now (nothing is saved). Linked from the avatar menu |
 
 Signed-in pages render inside `DashboardLayout` (`src/features/dashboard/`): glass sidebar (a left drawer below `lg`) and top bar. The top bar title comes from the route `handle: { title }`. Nav items whose page doesn't exist yet show as "coming soon" (`to: null` in `nav-items.ts`).
 
@@ -151,6 +152,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | 2026-12-05 | Separate `integration` test project against the real backend; each run creates its own user and deletes it via `DELETE /users/me` | catches API contract drift the fetch stubs can't; kept out of `pnpm test` so unit tests never need the backend |
 | 2026-12-05 | Public pages restore the session once per page load and then trust memory; welcome restores in the background, `/login` and `/register` wait and redirect signed-in users | welcome page shows instantly (brief button switch accepted); auth forms never show to a signed-in user; no refresh request on every public-page visit |
 | 2026-12-05 | `localStorage` marker (no token) to tell "session ended" from "never signed in"; reason passed to `/login` as a query parameter | the refresh cookie is httpOnly and an expired one is simply gone, so only the browser can remember it had a session; loader redirects can't carry navigation state |
+| 2026-12-07 | Markdown for user-written text: `react-markdown` + `remark-gfm` with our own glass editor (Write / Preview tabs, toolbar); no images; headings shifted down two levels; "About you" capped at 1000 characters | safe by default and styled with Tailwind only; ready-made editors bring their own CSS / theme; images would reveal viewers' IPs to any server; the backend limit must match |
 | TODO       |                                 |                                    |
 
 ## 11. Current status
@@ -161,8 +163,8 @@ Record important decisions so the agent (and future me) knows why things are the
   - Login / Register pages
   - Login / logout with access + refresh tokens: session restore on reload, signed-in redirects, "session ended" notice; unit + integration tests
   - Dashboard layout: glass sidebar and top bar, mobile drawer, placeholders for features not built yet, page titles in the browser tab. Dashboard content is still empty; `/profile` is a placeholder
-- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`): fields filled from the session, buttons send nothing yet
-- **Next:** "About you" field on the profile page — markdown editor with preview (library still to choose; the backend adds the field to the schema later). Then wire the profile forms to the `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`
+- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`): fields filled from the session, "About you" markdown editor starts empty, buttons send nothing yet
+- **Next:** wire the profile forms to the `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`. "About you" needs the backend field first (not in `ModifyProfileRequestDTO` / `FullProfileInfoResponseDTO` yet; limit 1000)
 
 ## 12. Task template
 

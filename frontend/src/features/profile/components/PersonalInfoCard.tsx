@@ -1,8 +1,14 @@
+import { useState } from "react";
+
 import { FormField } from "@/components/FormField";
+import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { GlassSurface } from "@/components/ui/glass";
 import { GlassButton } from "@/components/ui/glass-button";
 import { GlassInput } from "@/components/ui/glass-input";
 import type { SessionUser } from "@/types/auth";
+
+// The backend has no "about" field yet; its limit must match this one.
+const ABOUT_MAX_LENGTH = 1000;
 
 interface PersonalInfoCardProps {
   user: SessionUser;
@@ -12,6 +18,10 @@ interface PersonalInfoCardProps {
 // uncontrolled with session values as defaults, so the native reset of
 // "Cancel" restores them without extra state.
 export function PersonalInfoCard({ user }: PersonalInfoCardProps) {
+  // Controlled, unlike the inputs: the preview and the counter need the text.
+  // Starts empty until the backend stores it.
+  const [about, setAbout] = useState("");
+
   return (
     <GlassSurface tint={0.45} radius={28} contentClassName="p-6">
       <form
@@ -19,6 +29,8 @@ export function PersonalInfoCard({ user }: PersonalInfoCardProps) {
         aria-labelledby="personal-info-heading"
         // Nothing to save yet; stops Enter or "Save changes" from reloading the page.
         onSubmit={(event) => event.preventDefault()}
+        // A native reset doesn't reach React state.
+        onReset={() => setAbout("")}
         className="flex flex-col gap-5"
       >
         <h2 id="personal-info-heading" className="text-lg font-semibold">
@@ -102,6 +114,22 @@ export function PersonalInfoCard({ user }: PersonalInfoCardProps) {
               />
             )}
           </FormField>
+
+          <div className="sm:col-span-2">
+            <FormField id="profile-about" label="About you" optional>
+              {(control) => (
+                <MarkdownEditor
+                  {...control}
+                  name="about"
+                  value={about}
+                  onChange={setAbout}
+                  maxLength={ABOUT_MAX_LENGTH}
+                  placeholder="A few words so friends recognise you"
+                  className="font-normal"
+                />
+              )}
+            </FormField>
+          </div>
         </div>
 
         <div className="flex justify-end gap-3">

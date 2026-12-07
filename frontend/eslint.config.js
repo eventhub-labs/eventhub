@@ -26,6 +26,8 @@ export default defineConfig([
     rules: {
       'react-refresh/only-export-components': 'off',
       'react-hooks/set-state-in-effect': 'off',
+      // glass-tabs keeps its latest callback in a ref written during render.
+      'react-hooks/refs': 'off',
     },
   },
 ])
