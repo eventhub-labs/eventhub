@@ -59,7 +59,7 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
             @{user.username} · {user.email} · Member since {notAvailable}
           </p>
         </div>
-        <div className="flex gap-3 max-sm:w-full">
+        <div className="flex gap-3 max-sm:w-full flex-wrap">
           {stats.map((label) => (
             <GlassSurface
               key={label}
