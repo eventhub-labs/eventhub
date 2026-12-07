@@ -1,0 +1,123 @@
+import { FormField } from "@/components/FormField";
+import { GlassSurface } from "@/components/ui/glass";
+import { GlassButton } from "@/components/ui/glass-button";
+import { GlassInput } from "@/components/ui/glass-input";
+import type { SessionUser } from "@/types/auth";
+
+interface PersonalInfoCardProps {
+  user: SessionUser;
+}
+
+// UI only until the form is wired to PATCH /users/me. The inputs are
+// uncontrolled with session values as defaults, so the native reset of
+// "Cancel" restores them without extra state.
+export function PersonalInfoCard({ user }: PersonalInfoCardProps) {
+  return (
+    <GlassSurface tint={0.45} radius={28} contentClassName="p-6">
+      <form
+        noValidate
+        aria-labelledby="personal-info-heading"
+        // Nothing to save yet; stops Enter or "Save changes" from reloading the page.
+        onSubmit={(event) => event.preventDefault()}
+        className="flex flex-col gap-5"
+      >
+        <h2 id="personal-info-heading" className="text-lg font-semibold">
+          Personal information
+        </h2>
+
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField id="profile-name" label="First name">
+            {(control) => (
+              <GlassInput
+                {...control}
+                name="name"
+                defaultValue={user.name ?? ""}
+                autoComplete="given-name"
+                placeholder="First name"
+              />
+            )}
+          </FormField>
+
+          <FormField id="profile-surname" label="Surname">
+            {(control) => (
+              <GlassInput
+                {...control}
+                name="surname"
+                defaultValue={user.surname ?? ""}
+                autoComplete="family-name"
+                placeholder="Surname"
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="profile-username"
+            label="Username"
+            hint="Others can find and invite you by this name."
+          >
+            {(control) => (
+              <GlassInput
+                {...control}
+                name="username"
+                defaultValue={user.username}
+                autoComplete="username"
+                placeholder="username"
+                // Block + text-sm: GlassInput's icon wrapper inherits the
+                // page's 24 px line height, which made this field 4 px taller
+                // than the others. As a block child the wrapper has no line
+                // box of its own, so the row is 20 px like the input. Raised
+                // 2 px: Figtree draws "@" low, below the typed text's centre.
+                icon={
+                  <span aria-hidden className="block -translate-y-0.5 text-sm">
+                    @
+                  </span>
+                }
+              />
+            )}
+          </FormField>
+
+          <FormField id="profile-email" label="Email">
+            {(control) => (
+              <GlassInput
+                {...control}
+                name="email"
+                type="email"
+                defaultValue={user.email}
+                autoComplete="email"
+                placeholder="you@example.com"
+              />
+            )}
+          </FormField>
+
+          <FormField id="profile-phone" label="Phone" optional>
+            {(control) => (
+              <GlassInput
+                {...control}
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                // No spaces: the backend accepts only "+" and digits
+                // (ModifyProfileRequestDTO.phone).
+                placeholder="+48123456789"
+              />
+            )}
+          </FormField>
+        </div>
+
+        <div className="flex justify-end gap-3">
+          <GlassButton
+            type="reset"
+            variant="capsule"
+            size="sm"
+            className="focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            Cancel
+          </GlassButton>
+          <GlassButton type="submit" variant="solid" size="sm">
+            Save changes
+          </GlassButton>
+        </div>
+      </form>
+    </GlassSurface>
+  );
+}

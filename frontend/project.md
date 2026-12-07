@@ -30,6 +30,8 @@
 - Session sync between tabs — logging out (or in) in one tab should update other open tabs right away (e.g. `BroadcastChannel`, no dependency); today another tab only notices on its next API request or reload
 - Invitations badge — count pill on the sidebar's Invitations item (design reference). Waiting for the backend: pending invitations exist in the data (`user_events.status = 'INVITED'`) but no endpoint counts them yet. Ship it with the invitations page, not on the disabled item. Decide the server-state approach first (§4); refresh on dashboard load, every 60 s in visible tabs only, on tab focus and after accept / decline. No pill while loading, on error or at 0; the count goes in the link's screen reader name ("Invitations, 3 pending")
 - Notifications badge — dot on the top bar bell, count on the drawer's Notifications row on phones. Waiting for the backend: no notifications model or endpoint yet (needs an unread count, a list, mark as read). Ship it with a notifications panel behind the bell. Same fetching and refresh as the invitations badge, one timer for both counts; the bell's name carries the count ("Notifications, 2 unread")
+- Profile stats — "Member since", "Events organised" and "Events joined" in the profile header show a "—" placeholder. Waiting for the backend: users have no `createdAt` and there are no event count endpoints
+- Delete account — the profile's Delete account button does nothing yet. Needs a confirmation dialog that asks for the password (`DELETE /users/me` requires it) and says it can't be undone. The backend refuses while the user owns events (`USER_OWNS_EVENTS`): the dialog says to transfer or delete them first and shows that error clearly. On success clear the session and go to `/` (the backend already clears the refresh cookie). The card's description text comes with it
 
 ### Out of scope
 
@@ -82,7 +84,7 @@ project-root/
 | `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/dashboard` | Dashboard    | yes           | Empty content for now; guarded by `requireSession` loader + `ProtectedLayout`           |
-| `/profile`  | Profile       | yes           | Placeholder; linked from the avatar menu                                                |
+| `/profile`  | Profile       | yes           | Header, personal information, password, delete account; UI only for now (nothing is saved). Linked from the avatar menu |
 
 Signed-in pages render inside `DashboardLayout` (`src/features/dashboard/`): glass sidebar (a left drawer below `lg`) and top bar. The top bar title comes from the route `handle: { title }`. Nav items whose page doesn't exist yet show as "coming soon" (`to: null` in `nav-items.ts`).
 
@@ -159,8 +161,8 @@ Record important decisions so the agent (and future me) knows why things are the
   - Login / Register pages
   - Login / logout with access + refresh tokens: session restore on reload, signed-in redirects, "session ended" notice; unit + integration tests
   - Dashboard layout: glass sidebar and top bar, mobile drawer, placeholders for features not built yet, page titles in the browser tab. Dashboard content is still empty; `/profile` is a placeholder
-- **In progress:** —
-- **Next:** user profile page (`/profile`, linked from the avatar menu). Backend: `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`
+- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`): fields filled from the session, buttons send nothing yet
+- **Next:** "About you" field on the profile page — markdown editor with preview (library still to choose; the backend adds the field to the schema later). Then wire the profile forms to the `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`
 
 ## 12. Task template
 
