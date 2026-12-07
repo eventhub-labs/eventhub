@@ -1,8 +1,10 @@
 import { Camera01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useState } from "react";
 
 import { GlassSurface } from "@/components/ui/glass";
-import { getInitials } from "@/features/dashboard/user-initials";
+import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
+import { ProfilePhotoDialog } from "@/features/profile/components/ProfilePhotoDialog";
 import type { SessionUser } from "@/types/auth";
 
 interface ProfileHeaderProps {
@@ -21,6 +23,7 @@ const notAvailable = (
 const stats = ["Events organised", "Events joined"] as const;
 
 export function ProfileHeader({ user }: ProfileHeaderProps) {
+  const [isPhotoDialogOpen, setPhotoDialogOpen] = useState(false);
   const fullName = [user.name, user.surname]
     .map((part) => part?.trim())
     .filter(Boolean)
@@ -33,20 +36,21 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
         className="flex flex-wrap items-center gap-x-6 gap-y-5"
       >
         <div className="relative shrink-0">
-          <span
-            aria-hidden
-            className="flex size-24 items-center justify-center rounded-full bg-indigo-500 text-3xl font-semibold shadow-[inset_0_1px_1px_rgb(255_255_255/0.4)] ring-4 ring-indigo-300/30"
-          >
-            {getInitials(user)}
-          </span>
-          {/* Uploading comes with the wiring task (PATCH /users/me/img). */}
+          <ProfileAvatar user={user} />
           <button
             type="button"
             aria-label="Change profile photo"
+            aria-haspopup="dialog"
+            onClick={() => setPhotoDialogOpen(true)}
             className="absolute -right-1 -bottom-1 flex size-9 items-center justify-center rounded-full bg-white text-neutral-900 shadow-lg shadow-black/30 outline-none transition hover:brightness-90 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-950"
           >
             <HugeiconsIcon icon={Camera01Icon} size={18} aria-hidden />
           </button>
+          <ProfilePhotoDialog
+            user={user}
+            open={isPhotoDialogOpen}
+            onOpenChange={setPhotoDialogOpen}
+          />
         </div>
         <div className="min-w-0 flex-1 basis-64">
           <h2
