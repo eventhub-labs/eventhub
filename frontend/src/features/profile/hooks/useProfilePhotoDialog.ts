@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 
-import { getCurrentUserProfile, uploadCurrentUserPhoto } from "@/api/users";
-import { getPhotoUploadError, validatePhoto } from "@/features/profile/photo-file";
+import {
+  deleteCurrentUserPhoto,
+  getCurrentUserProfile,
+  uploadCurrentUserPhoto,
+} from "@/api/users";
+import {
+  getPhotoRemovalError,
+  getPhotoUploadError,
+  validatePhoto,
+} from "@/features/profile/photo-file";
 import { toSessionUser } from "@/features/profile/profile-mappers";
 import { updateSessionUser } from "@/lib/session-store";
-import { setUserPhoto } from "@/lib/user-photo-store";
+import { clearUserPhoto, setUserPhoto } from "@/lib/user-photo-store";
+import type { SessionUser } from "@/types/auth";
 
 type PhotoDialogStep = "photo" | "remove";
 
@@ -16,15 +25,22 @@ interface ChosenPhoto {
 
 /**
  * State of the profile photo dialog: which step shows, the chosen file and its
- * preview, the error for a file that can't be used, and the upload. Everything
- * resets when the dialog closes.
+ * preview, the error for a file that can't be used, the upload and the
+ * removal. Everything resets when the dialog closes.
  */
-export function useProfilePhotoDialog(onOpenChange: (open: boolean) => void) {
+export function useProfilePhotoDialog(
+  user: SessionUser,
+  onOpenChange: (open: boolean) => void,
+) {
   const [step, setStep] = useState<PhotoDialogStep>("photo");
   const [chosen, setChosen] = useState<ChosenPhoto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [isRemoving, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  // Kept open while a request runs, so its result or error is always seen.
+  const isBusy = isSaving || isRemoving;
   // Focus goes back to "Remove photo" after cancelling the confirmation.
   const [returnedFromRemove, setReturnedFromRemove] = useState(false);
 
@@ -51,12 +67,12 @@ export function useProfilePhotoDialog(onOpenChange: (open: boolean) => void) {
     setChosen(null);
     setError(null);
     setSaveError(null);
+    setRemoveError(null);
     setReturnedFromRemove(false);
   };
 
   const close = () => {
-    // Kept open while uploading, so its result or error is always seen.
-    if (isSaving) return;
+    if (isBusy) return;
     reset();
     onOpenChange(false);
   };
@@ -92,14 +108,36 @@ export function useProfilePhotoDialog(onOpenChange: (open: boolean) => void) {
   const askRemove = () => setStep("remove");
 
   const cancelRemove = () => {
+    if (isRemoving) return;
     setStep("photo");
+    setRemoveError(null);
     setReturnedFromRemove(true);
+  };
+
+  const remove = async () => {
+    if (isRemoving) return;
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      await deleteCurrentUserPhoto();
+    } catch (removalError) {
+      // The confirmation stays, so Remove can be pressed again.
+      setRemoveError(getPhotoRemovalError(removalError));
+      setRemoving(false);
+      return;
+    }
+    // Nothing to read back: without a photo, imgUrl is null.
+    clearUserPhoto();
+    updateSessionUser({ ...user, imgUrl: null });
+    setRemoving(false);
+    reset();
+    onOpenChange(false);
   };
 
   // Escape and the scrim: on the confirmation they go back, like its Cancel.
   const handleOpenChange = (open: boolean) => {
     if (open) onOpenChange(true);
-    else if (isSaving) return;
+    else if (isBusy) return;
     else if (step === "remove") cancelRemove();
     else close();
   };
@@ -110,12 +148,15 @@ export function useProfilePhotoDialog(onOpenChange: (open: boolean) => void) {
     error,
     isSaving,
     saveError,
+    isRemoving,
+    removeError,
     returnedFromRemove,
     choose,
     save,
     close,
     askRemove,
     cancelRemove,
+    remove,
     handleOpenChange,
   };
 }

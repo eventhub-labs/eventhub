@@ -21,6 +21,11 @@ export function getCurrentUserPhoto(): Promise<Blob> {
   return apiRequest<Blob>("/users/me/img", { responseType: "blob" });
 }
 
+/** Removes the profile photo; also answers 204 when there is none. */
+export function deleteCurrentUserPhoto(): Promise<void> {
+  return apiRequest<void>("/users/me/img", { method: "DELETE" });
+}
+
 /** Saves the given fields and returns the whole updated profile. */
 export function updateCurrentUserProfile(
   update: UpdateProfileRequest,

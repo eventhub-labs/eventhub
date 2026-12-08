@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { jsonResponse, stubFetch, tokenExpiringAt } from "@/api/test-helpers";
 import {
+  deleteCurrentUserPhoto,
   getCurrentUserPhoto,
   getCurrentUserProfile,
   updateCurrentUserProfile,
@@ -123,5 +124,20 @@ describe("getCurrentUserPhoto", () => {
     expect(new Uint8Array(await photo.arrayBuffer())).toStrictEqual(
       new Uint8Array([137, 80, 78, 71]),
     );
+  });
+});
+
+describe("deleteCurrentUserPhoto", () => {
+  it("deletes /users/me/img with the access token and no body", async () => {
+    setSession(accessToken, user);
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+
+    await expect(deleteCurrentUserPhoto()).resolves.toBeUndefined();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/users/me/img");
+    expect(init?.method).toBe("DELETE");
+    expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
   });
 });

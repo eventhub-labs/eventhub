@@ -48,6 +48,11 @@ export function setUserPhoto(imgUrl: string, photo: Blob) {
   replace({ imgUrl, objectUrl: URL.createObjectURL(photo) });
 }
 
+/** Frees the cached photo, e.g. after it was removed. */
+export function clearUserPhoto() {
+  if (cached) replace(null);
+}
+
 export function subscribeUserPhoto(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -57,5 +62,5 @@ export function subscribeUserPhoto(listener: () => void): () => void {
 
 // The next account signed in to this tab must not see this photo.
 subscribeSession(() => {
-  if (!getSession() && cached) replace(null);
+  if (!getSession()) clearUserPhoto();
 });

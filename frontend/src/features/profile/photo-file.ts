@@ -40,6 +40,11 @@ export function getPhotoUploadError(error: unknown): string {
   return GENERIC_ERROR_MESSAGE;
 }
 
+/** What to tell the user when removing the photo failed. */
+export function getPhotoRemovalError(error: unknown): string {
+  return error instanceof NetworkError ? NETWORK_ERROR_MESSAGE : GENERIC_ERROR_MESSAGE;
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kilobytes = Math.round(bytes / 1024);

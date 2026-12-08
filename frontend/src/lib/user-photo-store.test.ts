@@ -96,6 +96,31 @@ describe("user photo store", () => {
     expect(photos.getUserPhoto("first.png")).toBeNull();
   });
 
+  it("frees the photo when it's cleared, e.g. after a removal", async () => {
+    stubFetch(photoResponse());
+    photos.loadUserPhoto("first.png");
+    await vi.waitFor(() => expect(photos.getUserPhoto("first.png")).not.toBeNull());
+    const url = photos.getUserPhoto("first.png");
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    const listener = vi.fn();
+    photos.subscribeUserPhoto(listener);
+
+    photos.clearUserPhoto();
+
+    expect(photos.getUserPhoto("first.png")).toBeNull();
+    expect(revoke).toHaveBeenCalledWith(url);
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't notify when there was nothing to clear", () => {
+    const listener = vi.fn();
+    photos.subscribeUserPhoto(listener);
+
+    photos.clearUserPhoto();
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it("forgets the photo when the session ends", async () => {
     stubFetch(photoResponse());
     photos.loadUserPhoto("first.png");

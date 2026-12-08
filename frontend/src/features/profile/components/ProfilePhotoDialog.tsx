@@ -13,19 +13,16 @@ import { formatFileSize } from "@/features/profile/photo-file";
 import { useUserPhoto } from "@/hooks/useUserPhoto";
 import type { SessionUser } from "@/types/auth";
 
-// Removing isn't wired yet (DELETE /users/me/img), so its button stays hidden;
-// the confirmation step is kept for that task.
-const PHOTO_REMOVAL_READY = false;
-
 interface ProfilePhotoDialogProps {
   user: SessionUser;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-// Save uploads the chosen photo (PATCH /users/me/img).
+// Save uploads the chosen photo (PATCH /users/me/img); Remove photo asks first,
+// then deletes it (DELETE /users/me/img).
 export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDialogProps) {
-  const dialog = useProfilePhotoDialog(onOpenChange);
+  const dialog = useProfilePhotoDialog(user, onOpenChange);
   const currentPhoto = useUserPhoto(user.imgUrl);
   const photoTitleId = useId();
   const photoDescriptionId = useId();
@@ -44,11 +41,13 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
       {isRemoving ? (
         <RemovePhotoConfirm
           user={user}
+          photoUrl={currentPhoto}
           titleId={removeTitleId}
           descriptionId={removeDescriptionId}
+          isRemoving={dialog.isRemoving}
+          error={dialog.removeError}
           onCancel={dialog.cancelRemove}
-          // Closes only for now; removing needs a backend endpoint.
-          onRemove={dialog.close}
+          onRemove={() => void dialog.remove()}
         />
       ) : (
         <div className="flex flex-col gap-5">
@@ -57,7 +56,9 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
               Profile photo
             </h2>
             <p id={photoDescriptionId} className="mt-1 text-sm text-white/70">
-              Upload a new photo.
+              {user.imgUrl
+                ? "Upload a new photo or remove the current one."
+                : "Upload a new photo."}
             </p>
           </div>
 
@@ -96,7 +97,7 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
           <FormError message={dialog.saveError ?? undefined} />
 
           <div className="flex flex-wrap items-center gap-3">
-            {PHOTO_REMOVAL_READY && user.imgUrl && (
+            {user.imgUrl && (
               <button
                 type="button"
                 onClick={dialog.askRemove}

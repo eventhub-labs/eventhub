@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError, NetworkError } from "@/api/http";
 import {
   formatFileSize,
+  getPhotoRemovalError,
   getPhotoUploadError,
   PHOTO_MAX_BYTES,
   validatePhoto,
@@ -72,5 +73,19 @@ describe("getPhotoUploadError", () => {
     const error = new ApiError(500, { code: "INTERNAL_ERROR", message: "Boom" });
 
     expect(getPhotoUploadError(error)).toBe("Something went wrong. Please try again.");
+  });
+});
+
+describe("getPhotoRemovalError", () => {
+  it("explains a network failure", () => {
+    expect(getPhotoRemovalError(new NetworkError(new TypeError("Failed to fetch")))).toBe(
+      "Couldn't reach the server. Check your connection and try again.",
+    );
+  });
+
+  it("shows a generic message for a server error", () => {
+    const error = new ApiError(500, { code: "INTERNAL_ERROR", message: "Boom" });
+
+    expect(getPhotoRemovalError(error)).toBe("Something went wrong. Please try again.");
   });
 });

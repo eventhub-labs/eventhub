@@ -4,6 +4,7 @@ import { registerUser } from "@/api/auth";
 import { apiRequest } from "@/api/client";
 import { NetworkError } from "@/api/http";
 import {
+  deleteCurrentUserPhoto,
   getCurrentUserPhoto,
   getCurrentUserProfile,
   updateCurrentUserProfile,
@@ -159,5 +160,18 @@ describe("users against the real backend", () => {
     const error = await rejectionOf(uploadCurrentUserPhoto(overLimit));
 
     expect(getPhotoUploadError(error)).toBe("This photo is too big. The limit is 1 MB.");
+  });
+
+  // Runs after the upload tests, so there is a photo to remove.
+  it("removes the photo", async () => {
+    await deleteCurrentUserPhoto();
+
+    expect((await getCurrentUserProfile()).imgUrl).toBeNull();
+    const error = await rejectionOf(getCurrentUserPhoto());
+    expect(error).toMatchObject({ status: 404, code: "AVATAR_NOT_FOUND" });
+  });
+
+  it("answers no content when there is no photo to remove", async () => {
+    await expect(deleteCurrentUserPhoto()).resolves.toBeUndefined();
   });
 });
