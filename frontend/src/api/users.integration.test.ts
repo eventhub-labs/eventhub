@@ -3,8 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerUser } from "@/api/auth";
 import { apiRequest } from "@/api/client";
 import { NetworkError } from "@/api/http";
-import { getCurrentUserProfile, updateCurrentUserProfile } from "@/api/users";
+import {
+  getCurrentUserPhoto,
+  getCurrentUserProfile,
+  updateCurrentUserProfile,
+  uploadCurrentUserPhoto,
+} from "@/api/users";
 import { formatMemberSince } from "@/features/profile/member-since";
+import { getPhotoUploadError, PHOTO_MAX_BYTES } from "@/features/profile/photo-file";
 import { getProfileServerErrors } from "@/features/profile/profile-mappers";
 import { clearSession } from "@/lib/session-store";
 import type { RegisterRequest } from "@/types/auth";
@@ -21,6 +27,14 @@ const user: RegisterRequest = {
 };
 
 let userCreated = false;
+
+// The smallest valid PNG: one transparent pixel.
+const PNG_BYTES = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  ),
+  (char) => char.charCodeAt(0),
+);
 
 async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
   try {
@@ -113,5 +127,37 @@ describe("users against the real backend", () => {
       kind: "fields",
       errors: [["phone", expect.any(String)]],
     });
+  });
+
+  it("stores an uploaded photo and returns the same bytes", async () => {
+    await uploadCurrentUserPhoto(new File([PNG_BYTES], "me.png", { type: "image/png" }));
+
+    const { imgUrl } = await getCurrentUserProfile();
+    const photo = await getCurrentUserPhoto();
+
+    expect(imgUrl).toMatch(/\.png$/);
+    expect(new Uint8Array(await photo.arrayBuffer())).toStrictEqual(PNG_BYTES);
+  });
+
+  // The photo cache is keyed by imgUrl; a reused name would keep showing the old photo.
+  it("gives every upload a new imgUrl", async () => {
+    const before = (await getCurrentUserProfile()).imgUrl;
+
+    await uploadCurrentUserPhoto(new File([PNG_BYTES], "me.png", { type: "image/png" }));
+
+    expect((await getCurrentUserProfile()).imgUrl).not.toBe(before);
+  });
+
+  // Guards PHOTO_MAX_BYTES, which the dialog checks before uploading.
+  it("accepts a photo of exactly the size limit and refuses one byte more", async () => {
+    const atLimit = new File([new Uint8Array(PHOTO_MAX_BYTES)], "big.jpg", { type: "image/jpeg" });
+    const overLimit = new File([new Uint8Array(PHOTO_MAX_BYTES + 1)], "big.jpg", {
+      type: "image/jpeg",
+    });
+
+    await expect(uploadCurrentUserPhoto(atLimit)).resolves.toBeUndefined();
+    const error = await rejectionOf(uploadCurrentUserPhoto(overLimit));
+
+    expect(getPhotoUploadError(error)).toBe("This photo is too big. The limit is 1 MB.");
   });
 });

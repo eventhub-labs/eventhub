@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { ApiError, NetworkError } from "@/api/http";
 import {
   formatFileSize,
+  getPhotoUploadError,
   PHOTO_MAX_BYTES,
   validatePhoto,
 } from "@/features/profile/photo-file";
@@ -47,5 +49,28 @@ describe("formatFileSize", () => {
 
   it("switches to megabytes instead of showing 1024 KB", () => {
     expect(formatFileSize(PHOTO_MAX_BYTES - 1)).toBe("1.0 MB");
+  });
+});
+
+describe("getPhotoUploadError", () => {
+  it("explains a photo over the server's limit", () => {
+    const error = new ApiError(413, {
+      code: "PAYLOAD_TOO_LARGE",
+      message: "The uploaded file or request exceeds the configured limit.",
+    });
+
+    expect(getPhotoUploadError(error)).toBe("This photo is too big. The limit is 1 MB.");
+  });
+
+  it("explains a network failure", () => {
+    expect(getPhotoUploadError(new NetworkError(new TypeError("Failed to fetch")))).toBe(
+      "Couldn't reach the server. Check your connection and try again.",
+    );
+  });
+
+  it("shows a generic message for anything else", () => {
+    const error = new ApiError(500, { code: "INTERNAL_ERROR", message: "Boom" });
+
+    expect(getPhotoUploadError(error)).toBe("Something went wrong. Please try again.");
   });
 });

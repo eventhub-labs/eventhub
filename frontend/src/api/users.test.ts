@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { jsonResponse, stubFetch, tokenExpiringAt } from "@/api/test-helpers";
-import { getCurrentUserProfile, updateCurrentUserProfile } from "@/api/users";
+import {
+  getCurrentUserPhoto,
+  getCurrentUserProfile,
+  updateCurrentUserProfile,
+  uploadCurrentUserPhoto,
+} from "@/api/users";
 import { clearSession, setSession } from "@/lib/session-store";
 import type { SessionUser } from "@/types/auth";
 import type { CurrentUserProfile } from "@/types/user";
@@ -79,5 +84,44 @@ describe("updateCurrentUserProfile", () => {
       ...profile,
       surname: "Smith",
     });
+  });
+});
+
+describe("uploadCurrentUserPhoto", () => {
+  it("patches /users/me/img with the file in the field the backend reads", async () => {
+    setSession(accessToken, user);
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+    const file = new File(["photo"], "me.png", { type: "image/png" });
+
+    await uploadCurrentUserPhoto(file);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/users/me/img");
+    expect(init?.method).toBe("PATCH");
+    expect(init?.body).toBeInstanceOf(FormData);
+    expect((init?.body as FormData).get("file")).toBe(file);
+    expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
+  });
+});
+
+describe("getCurrentUserPhoto", () => {
+  it("gets /users/me/img with the access token and returns the bytes", async () => {
+    setSession(accessToken, user);
+    // The backend labels the photo application/json; the bytes are what matter.
+    const fetchMock = stubFetch(
+      new Response(new Uint8Array([137, 80, 78, 71]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const photo = await getCurrentUserPhoto();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/users/me/img");
+    expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
+    expect(new Uint8Array(await photo.arrayBuffer())).toStrictEqual(
+      new Uint8Array([137, 80, 78, 71]),
+    );
   });
 });

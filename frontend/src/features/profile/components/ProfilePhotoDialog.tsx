@@ -2,6 +2,7 @@ import { Cancel01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId } from "react";
 
+import { FormError } from "@/components/FormError";
 import { ModalDialog } from "@/components/ModalDialog";
 import { GlassButton } from "@/components/ui/glass-button";
 import { PhotoDropzone } from "@/features/profile/components/PhotoDropzone";
@@ -9,7 +10,12 @@ import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
 import { RemovePhotoConfirm } from "@/features/profile/components/RemovePhotoConfirm";
 import { useProfilePhotoDialog } from "@/features/profile/hooks/useProfilePhotoDialog";
 import { formatFileSize } from "@/features/profile/photo-file";
+import { useUserPhoto } from "@/hooks/useUserPhoto";
 import type { SessionUser } from "@/types/auth";
+
+// Removing isn't wired yet (DELETE /users/me/img), so its button stays hidden;
+// the confirmation step is kept for that task.
+const PHOTO_REMOVAL_READY = false;
 
 interface ProfilePhotoDialogProps {
   user: SessionUser;
@@ -17,10 +23,10 @@ interface ProfilePhotoDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// UI only: Save and Remove send nothing yet (see project.md "Later"). The
-// current photo shows initials, since loading it needs an authenticated request.
+// Save uploads the chosen photo (PATCH /users/me/img).
 export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDialogProps) {
   const dialog = useProfilePhotoDialog(onOpenChange);
+  const currentPhoto = useUserPhoto(user.imgUrl);
   const photoTitleId = useId();
   const photoDescriptionId = useId();
   const removeTitleId = useId();
@@ -51,12 +57,16 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
               Profile photo
             </h2>
             <p id={photoDescriptionId} className="mt-1 text-sm text-white/70">
-              Upload a new photo or remove the current one.
+              Upload a new photo.
             </p>
           </div>
 
           <div className="flex items-center gap-4">
-            <ProfileAvatar user={user} imageUrl={dialog.chosen?.previewUrl} size="md" />
+            <ProfileAvatar
+              user={user}
+              imageUrl={dialog.chosen?.previewUrl ?? currentPhoto}
+              size="md"
+            />
             {/* Announced when a file is chosen, so screen reader users hear it worked. */}
             <div aria-live="polite" className="min-w-0">
               {dialog.chosen ? (
@@ -77,10 +87,16 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
             </div>
           </div>
 
-          <PhotoDropzone onFile={dialog.choose} error={dialog.error} />
+          <PhotoDropzone
+            onFile={dialog.choose}
+            error={dialog.error}
+            disabled={dialog.isSaving}
+          />
+
+          <FormError message={dialog.saveError ?? undefined} />
 
           <div className="flex flex-wrap items-center gap-3">
-            {user.imgUrl && (
+            {PHOTO_REMOVAL_READY && user.imgUrl && (
               <button
                 type="button"
                 onClick={dialog.askRemove}
@@ -97,13 +113,18 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
                 variant="capsule"
                 size="md"
                 onClick={dialog.close}
+                disabled={dialog.isSaving}
                 className="focus-visible:ring-2 focus-visible:ring-white/70"
               >
                 Cancel
               </GlassButton>
-              {/* Uploading comes with the wiring task (PATCH /users/me/img). */}
-              <GlassButton variant="solid" size="md" disabled={!dialog.chosen}>
-                Save
+              <GlassButton
+                variant="solid"
+                size="md"
+                onClick={() => void dialog.save()}
+                disabled={!dialog.chosen || dialog.isSaving}
+              >
+                {dialog.isSaving ? "Saving…" : "Save"}
               </GlassButton>
             </div>
           </div>
@@ -113,6 +134,7 @@ export function ProfilePhotoDialog({ user, open, onOpenChange }: ProfilePhotoDia
             size="sm"
             aria-label="Close"
             onClick={dialog.close}
+            disabled={dialog.isSaving}
             className="absolute top-0 right-0 focus-visible:ring-2 focus-visible:ring-white/70"
           >
             <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />

@@ -6,6 +6,7 @@ import { GlassSurface } from "@/components/ui/glass";
 import { MemberSince } from "@/features/profile/components/MemberSince";
 import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
 import { ProfilePhotoDialog } from "@/features/profile/components/ProfilePhotoDialog";
+import { useUserPhoto } from "@/hooks/useUserPhoto";
 import type { SessionUser } from "@/types/auth";
 import type { CurrentUserProfile } from "@/types/user";
 
@@ -28,6 +29,7 @@ const stats = ["Events organised", "Events joined"] as const;
 
 export function ProfileHeader({ user, profile }: ProfileHeaderProps) {
   const [isPhotoDialogOpen, setPhotoDialogOpen] = useState(false);
+  const photo = useUserPhoto(user.imgUrl);
   const fullName = [user.name, user.surname]
     .map((part) => part?.trim())
     .filter(Boolean)
@@ -40,7 +42,7 @@ export function ProfileHeader({ user, profile }: ProfileHeaderProps) {
         className="flex flex-wrap items-center gap-x-6 gap-y-5"
       >
         <div className="relative shrink-0">
-          <ProfileAvatar user={user} />
+          <ProfileAvatar user={user} imageUrl={photo} />
           <button
             type="button"
             aria-label="Change profile photo"

@@ -5,6 +5,22 @@ export function getCurrentUserProfile(): Promise<CurrentUserProfile> {
   return apiRequest<CurrentUserProfile>("/users/me");
 }
 
+/** Replaces the profile photo; answers with no content (204). */
+export function uploadCurrentUserPhoto(file: File): Promise<void> {
+  const form = new FormData();
+  // The field name the backend reads (UserController.modifyUserImg).
+  form.append("file", file);
+  return apiRequest<void>("/users/me/img", { method: "PATCH", body: form });
+}
+
+/**
+ * The photo itself. It needs the access token, so an <img src> can't load it;
+ * fails with AVATAR_NOT_FOUND (404) when there is none.
+ */
+export function getCurrentUserPhoto(): Promise<Blob> {
+  return apiRequest<Blob>("/users/me/img", { responseType: "blob" });
+}
+
 /** Saves the given fields and returns the whole updated profile. */
 export function updateCurrentUserProfile(
   update: UpdateProfileRequest,

@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils";
 interface PhotoDropzoneProps {
   onFile: (file: File) => void;
   error: string | null;
+  /** While the chosen photo uploads: no browsing, drops are ignored. */
+  disabled?: boolean;
 }
 
 // Drop target plus "Browse files" for keyboard and touch users, who can't drag.
-export function PhotoDropzone({ onFile, error }: PhotoDropzoneProps) {
+export function PhotoDropzone({ onFile, error, disabled = false }: PhotoDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const hintId = useId();
@@ -47,7 +49,7 @@ export function PhotoDropzone({ onFile, error }: PhotoDropzoneProps) {
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
-    pick(event.dataTransfer.files);
+    if (!disabled) pick(event.dataTransfer.files);
   };
 
   return (
@@ -55,7 +57,7 @@ export function PhotoDropzone({ onFile, error }: PhotoDropzoneProps) {
       <div
         onDragEnter={(event) => {
           event.preventDefault();
-          setIsDragging(true);
+          if (!disabled) setIsDragging(true);
         }}
         // Without preventDefault here the browser doesn't allow a drop.
         onDragOver={(event) => event.preventDefault()}
@@ -77,6 +79,7 @@ export function PhotoDropzone({ onFile, error }: PhotoDropzoneProps) {
           variant="capsule"
           size="sm"
           onClick={() => inputRef.current?.click()}
+          disabled={disabled}
           aria-describedby={error ? `${hintId} ${errorId}` : hintId}
           className="focus-visible:ring-2 focus-visible:ring-white/70"
         >

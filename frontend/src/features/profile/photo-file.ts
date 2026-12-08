@@ -1,3 +1,9 @@
+import { ApiError, NetworkError } from "@/api/http";
+import {
+  GENERIC_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+} from "@/lib/error-messages";
+
 // What the profile photo upload accepts. The backend (PATCH /users/me/img)
 // takes any file type today and rejects files over Spring Boot's default
 // multipart limit, so the browser checks both before anything is sent.
@@ -22,6 +28,16 @@ export function validatePhoto(file: Pick<File, "type" | "size">): string | null 
     return `This photo is ${formatFileSize(file.size)}. The limit is 1 MB.`;
   }
   return null;
+}
+
+/** What to tell the user when uploading the chosen photo failed. */
+export function getPhotoUploadError(error: unknown): string {
+  // validatePhoto checks the size first; this covers a limit lowered on the server.
+  if (error instanceof ApiError && error.code === "PAYLOAD_TOO_LARGE") {
+    return "This photo is too big. The limit is 1 MB.";
+  }
+  if (error instanceof NetworkError) return NETWORK_ERROR_MESSAGE;
+  return GENERIC_ERROR_MESSAGE;
 }
 
 export function formatFileSize(bytes: number): string {
