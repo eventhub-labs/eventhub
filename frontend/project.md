@@ -86,7 +86,7 @@ project-root/
 | `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/dashboard` | Dashboard    | yes           | Empty content for now; guarded by `requireSession` loader + `ProtectedLayout`           |
-| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account; nothing is saved yet. "Member since", phone and About you come from `GET /users/me` (`profileLoader`); the form stays disabled until it answers. Linked from the avatar menu |
+| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account; nothing is saved yet. "Member since" and the personal information form come from `GET /users/me` (`profileLoader`); the form shows the session's values, disabled, until it answers; the header keeps the session's name, username and email. Linked from the avatar menu |
 
 Signed-in pages render inside `DashboardLayout` (`src/features/dashboard/`): glass sidebar (a left drawer below `lg`) and top bar. The top bar title comes from the route `handle: { title }`. Nav items whose page doesn't exist yet show as "coming soon" (`to: null` in `nav-items.ts`).
 
@@ -165,7 +165,7 @@ Record important decisions so the agent (and future me) knows why things are the
   - Login / Register pages
   - Login / logout with access + refresh tokens: session restore on reload, signed-in redirects, "session ended" notice; unit + integration tests
   - Dashboard layout: glass sidebar and top bar, mobile drawer, placeholders for features not built yet, page titles in the browser tab. Dashboard content is still empty; `/profile` is a placeholder
-- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`, `018-profile-photo-dialog.md`): fields filled from the session, phone and About you from `GET /users/me` (form disabled while loading, "Try again" when it fails), photo dialog (choose / drag, check, preview, remove confirmation), buttons send nothing yet. "Member since" comes from `GET /users/me` (`docs/plans/019-member-since.md`)
+- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`, `018-profile-photo-dialog.md`): personal information fields filled from `GET /users/me` (session values and a disabled form while loading, "Try again" when it fails), photo dialog (choose / drag, check, preview, remove confirmation), buttons send nothing yet. "Member since" comes from `GET /users/me` (`docs/plans/019-member-since.md`)
 - **Next:** wire the profile forms to the `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`, including "About you" (`aboutMe`, `@Size(max = 1000)` like the editor; `""` clears it)
 
 ## 12. Task template

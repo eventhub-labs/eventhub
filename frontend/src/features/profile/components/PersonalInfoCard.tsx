@@ -12,8 +12,12 @@ import type { CurrentUserProfile } from "@/types/user";
 const ABOUT_MAX_LENGTH = 1000;
 
 interface PersonalInfoCardProps {
+  /** Fills the fields while `profile` is null. */
   user: SessionUser;
-  /** From GET /users/me. Null while it loads or when it failed: the form is disabled then. */
+  /**
+   * From GET /users/me; the form's values. Null while it loads or when it
+   * failed: the form is disabled then.
+   */
   profile: CurrentUserProfile | null;
   /** Shown next to the heading, e.g. why the form is disabled. */
   status?: ReactNode;
@@ -23,6 +27,9 @@ interface PersonalInfoCardProps {
 // uncontrolled with the saved values as defaults, so the native reset of
 // "Cancel" restores them without extra state.
 export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProps) {
+  // The session stands in while the form is disabled. It usually holds the
+  // same values, so the fields don't flash empty before the server answers.
+  const saved = profile ?? user;
   const savedAbout = profile?.aboutMe ?? "";
   // Controlled, unlike the inputs: the preview and the counter need the text.
   const [about, setAbout] = useState(savedAbout);
@@ -55,7 +62,7 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
                 <GlassInput
                   {...control}
                   name="name"
-                  defaultValue={user.name ?? ""}
+                  defaultValue={saved.name ?? ""}
                   autoComplete="given-name"
                   placeholder="First name"
                 />
@@ -67,7 +74,7 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
                 <GlassInput
                   {...control}
                   name="surname"
-                  defaultValue={user.surname ?? ""}
+                  defaultValue={saved.surname ?? ""}
                   autoComplete="family-name"
                   placeholder="Surname"
                 />
@@ -83,7 +90,7 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
                 <GlassInput
                   {...control}
                   name="username"
-                  defaultValue={user.username}
+                  defaultValue={saved.username}
                   autoComplete="username"
                   placeholder="username"
                   // Block + text-sm: GlassInput's icon wrapper inherits the
@@ -106,7 +113,7 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
                   {...control}
                   name="email"
                   type="email"
-                  defaultValue={user.email}
+                  defaultValue={saved.email}
                   autoComplete="email"
                   placeholder="you@example.com"
                 />

@@ -12,7 +12,7 @@ interface PersonalInfoSectionProps {
   profile: Promise<CurrentUserProfile | null>;
 }
 
-// Phone and About you come from GET /users/me, which answers after the page
+// The form's values come from GET /users/me, which answers after the page
 // shows. Until then the card is disabled: filling the fields in later could
 // overwrite what the user had started typing, and once saving is wired, a
 // form with wrongly empty fields would erase them on Save.
