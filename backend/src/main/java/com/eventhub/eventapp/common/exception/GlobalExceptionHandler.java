@@ -13,7 +13,6 @@ import com.eventhub.eventapp.event.exception.EventNotFoundException;
 import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
 import com.eventhub.eventapp.event.exception.InvalidEventException;
 import com.eventhub.eventapp.event.exception.OwnershipTransferConflictException;
-import com.eventhub.eventapp.event.exception.OwnershipTransferNotFoundException;
 import com.eventhub.eventapp.user.exception.UserOwnsEventsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,11 +105,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(OwnershipTransferConflictException.class)
     public ResponseEntity<ErrorResponseDTO> handleTransferConflict(OwnershipTransferConflictException ex) {
         return error(ex.getCode(), ex.getMessage());
-    }
-
-    @ExceptionHandler(OwnershipTransferNotFoundException.class)
-    public ResponseEntity<ErrorResponseDTO> handleTransferNotFound(OwnershipTransferNotFoundException ex) {
-        return error(ErrorCode.OWNERSHIP_TRANSFER_NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

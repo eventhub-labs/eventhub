@@ -101,7 +101,7 @@ public class UserController {
 
     @DeleteMapping("/me")
     @Operation(summary = "Permanently delete your account",
-            description = "Requires your password and no owned events. Transfer ownership (the recipient must accept) "
+            description = "Requires your password and no owned events. Transfer ownership to an accepted participant "
                     + "or delete all owned events first. Comments remain with a deleted author; memberships, votes, "
                     + "sessions and the profile image are removed. All access and refresh tokens become invalid.")
     @ApiResponse(responseCode = "204", description = "Account deleted and refresh cookie cleared")
