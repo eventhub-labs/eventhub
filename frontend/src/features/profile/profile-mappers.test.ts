@@ -19,7 +19,7 @@ const saved: CurrentUserProfile = {
   name: "Alex",
   surname: null,
   imgUrl: "avatar.png",
-  phone: "+48123456789",
+  phone: "+48512345678",
   email: "alex@example.com",
   aboutMe: null,
   created_at: "2026-12-08T19:28:01.738927Z",
@@ -31,7 +31,7 @@ const unchanged: ProfileFormOutput = {
   surname: "",
   username: "alex",
   email: "alex@example.com",
-  phone: "+48123456789",
+  phone: "+48512345678",
   aboutMe: "",
 };
 
@@ -45,7 +45,11 @@ describe("toProfileFormValues", () => {
   };
 
   it("fills every field from the profile, with empty strings for missing values", () => {
-    expect(toProfileFormValues(saved, session)).toStrictEqual(unchanged);
+    expect(toProfileFormValues(saved, session)).toStrictEqual({
+      ...unchanged,
+      // Grouped like PhoneInput shows a typed number.
+      phone: "+48 512 345 678",
+    });
   });
 
   it("falls back to the session while the profile isn't loaded", () => {

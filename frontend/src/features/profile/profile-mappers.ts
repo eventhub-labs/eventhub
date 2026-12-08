@@ -7,6 +7,7 @@ import {
   GENERIC_ERROR_MESSAGE,
   NETWORK_ERROR_MESSAGE,
 } from "@/lib/error-messages";
+import { formatPhone } from "@/lib/phone-format";
 import type { SessionUser } from "@/types/auth";
 import type { CurrentUserProfile, UpdateProfileRequest } from "@/types/user";
 
@@ -39,7 +40,7 @@ export function toProfileFormValues(
     surname: saved.surname ?? "",
     username: saved.username,
     email: saved.email,
-    phone: profile?.phone ?? "",
+    phone: formatPhone(profile?.phone ?? ""),
     aboutMe: profile?.aboutMe ?? "",
   };
 }

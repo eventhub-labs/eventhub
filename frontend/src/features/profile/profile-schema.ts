@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { toPhoneValue } from "@/lib/phone-format";
+
 // Limits mirror backend ModifyProfileRequestDTO so users see errors before the
 // request is sent. Email is required although the backend would accept "":
 // that would leave an account nobody can log in to.
@@ -21,12 +23,13 @@ export const profileSchema = z.object({
     .min(1, "Email is required")
     .max(255, "Email must be at most 255 characters")
     .pipe(z.email("Enter a valid email address")),
+  // Shown grouped ("+48 512 345 678"), sent as "+48512345678".
   phone: z
     .string()
-    .trim()
+    .transform(toPhoneValue)
     .refine(
       (phone) => phone === "" || PHONE_PATTERN.test(phone),
-      "Start with + and the country code, digits only, e.g. +48123456789",
+      "Enter the whole number with its country code, e.g. +48 512 345 678",
     ),
   aboutMe: z
     .string()

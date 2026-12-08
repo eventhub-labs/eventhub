@@ -33,13 +33,13 @@ describe("profileSchema", () => {
     expect(profileSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("trims every field", () => {
+  it("trims every field and sends the phone without its grouping", () => {
     const parsed = profileSchema.parse({
       name: " Alex ",
       surname: " Smith ",
       username: " alex ",
       email: "  alex@example.com ",
-      phone: " +48123456789 ",
+      phone: "+48 512 345 678",
       aboutMe: "\n**Hi** \n",
     });
 
@@ -48,7 +48,7 @@ describe("profileSchema", () => {
       surname: "Smith",
       username: "alex",
       email: "alex@example.com",
-      phone: "+48123456789",
+      phone: "+48512345678",
       aboutMe: "**Hi**",
     });
   });
@@ -59,6 +59,7 @@ describe("profileSchema", () => {
     ["the longest name and surname", { name: "a".repeat(100), surname: "a".repeat(100) }],
     ["the shortest phone", { phone: "+12345678" }],
     ["the longest phone", { phone: "+123456789012345" }],
+    ["a phone grouped by the mask", { phone: "+1 213 373 4253" }],
     ["the longest About you", { aboutMe: "a".repeat(1000) }],
   ])("accepts %s", (_case, change) => {
     expect(profileSchema.safeParse({ ...valid, ...change }).success).toBe(true);
@@ -72,11 +73,9 @@ describe("profileSchema", () => {
     ["a long username", { username: "a".repeat(101) }, "username", "Username must be at most 100 characters"],
     ["a long name", { name: "a".repeat(101) }, "name", "First name must be at most 100 characters"],
     ["a long surname", { surname: "a".repeat(101) }, "surname", "Surname must be at most 100 characters"],
-    ["a phone without +", { phone: "48123456789" }, "phone", "Start with + and the country code, digits only, e.g. +48123456789"],
-    ["a phone with spaces", { phone: "+48 123 456 789" }, "phone", "Start with + and the country code, digits only, e.g. +48123456789"],
-    ["a phone starting with +0", { phone: "+0123456789" }, "phone", "Start with + and the country code, digits only, e.g. +48123456789"],
-    ["a short phone", { phone: "+1234567" }, "phone", "Start with + and the country code, digits only, e.g. +48123456789"],
-    ["a long phone", { phone: "+1234567890123456" }, "phone", "Start with + and the country code, digits only, e.g. +48123456789"],
+    ["a phone starting with +0", { phone: "+0123456789" }, "phone", "Enter the whole number with its country code, e.g. +48 512 345 678"],
+    ["a short phone", { phone: "+1234567" }, "phone", "Enter the whole number with its country code, e.g. +48 512 345 678"],
+    ["a long phone", { phone: "+1234567890123456" }, "phone", "Enter the whole number with its country code, e.g. +48 512 345 678"],
     ["a long About you", { aboutMe: "a".repeat(1001) }, "aboutMe", "About you must be at most 1000 characters"],
   ])("rejects %s", (_case, change, field, message) => {
     expect(firstErrorFor({ ...valid, ...change }, field)).toBe(message);

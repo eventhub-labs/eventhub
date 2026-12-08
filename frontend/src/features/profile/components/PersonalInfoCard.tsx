@@ -4,6 +4,7 @@ import { Controller } from "react-hook-form";
 import { FormError } from "@/components/FormError";
 import { FormField } from "@/components/FormField";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
+import { PhoneInput } from "@/components/PhoneInput";
 import { GlassSurface } from "@/components/ui/glass";
 import { GlassButton } from "@/components/ui/glass-button";
 import { GlassInput } from "@/components/ui/glass-input";
@@ -127,14 +128,12 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
               error={errors.phone?.message}
             >
               {(control) => (
-                <GlassInput
+                <PhoneInput
                   {...control}
                   {...register("phone")}
-                  type="tel"
                   autoComplete="tel"
-                  // No spaces: the backend accepts only "+" and digits
-                  // (ModifyProfileRequestDTO.phone).
-                  placeholder="+48123456789"
+                  // Grouped the way PhoneInput shows a typed number.
+                  placeholder="+48 512 345 678"
                 />
               )}
             </FormField>
