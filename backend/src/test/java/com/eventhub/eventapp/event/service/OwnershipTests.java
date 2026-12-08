@@ -49,7 +49,7 @@ class OwnershipTests {
     }
 
     @Test
-    void confirmationTransfersPermissionsAndDeletionPreservesCommentsButRemovesVotesAndSessions() throws Exception {
+    void immediateTransferChangesPermissionsAndDeletionPreservesCommentsButRemovesVotesAndSessions() throws Exception {
         Account owner = register(), recipient = register();
         UUID event = create(owner);
         participate(event, recipient, "ACCEPTED");
@@ -60,11 +60,9 @@ class OwnershipTests {
         jdbc.update("insert into user_date_votes(user_id,date_variant_id) values (?,?)", owner.id(), variant);
         JsonNode secondLogin = json(mvc.perform(body(post("/auth/login"), Map.of("email", owner.email(), "password", owner.password())))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        UUID transfer = offer(event, owner, recipient);
         error(auth(delete("/users/me"), owner), Map.of("password", owner.password()), 409, "USER_OWNS_EVENTS");
-        mvc.perform(auth(patch("/events/" + event), owner).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Still owned\"}"))
-                .andExpect(status().isOk());
-        mvc.perform(auth(post(transferPath(event, transfer) + "/accept"), recipient)).andExpect(status().isOk())
+        transfer(event, owner, recipient);
+        mvc.perform(auth(get("/events/" + event), recipient)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.ownerUserId").value(recipient.id().toString()))
                 .andExpect(jsonPath("$.creatorUserId").value(owner.id().toString()));
         mvc.perform(auth(get("/events/owned"), owner)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
@@ -99,86 +97,88 @@ class OwnershipTests {
     }
 
     @Test
-    void onlyOwnerMayOfferAndOnlySelectedAcceptedParticipantMayConfirm() throws Exception {
+    void onlyOwnerMayTransferAndRecipientMustBeAnAcceptedParticipant() throws Exception {
         Account owner = register(), target = register(), stranger = register();
         UUID event = create(owner);
-        error(auth(post("/events/" + event + "/ownership-transfers"), owner), Map.of("recipientUserId", owner.id()), 400, "INVALID_EVENT");
+        error(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", owner.id()), 400, "INVALID_EVENT");
+        error(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", target.id()), 409, "TRANSFER_RECIPIENT_NOT_ACCEPTED");
         for (String membership : List.of("INVITED", "DECLINED")) {
             participate(event, target, membership);
-            error(auth(post("/events/" + event + "/ownership-transfers"), owner), Map.of("recipientUserId", target.id()), 409, "TRANSFER_RECIPIENT_NOT_ACCEPTED");
+            error(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", target.id()), 409, "TRANSFER_RECIPIENT_NOT_ACCEPTED");
         }
         participate(event, target, "ACCEPTED");
-        error(auth(post("/events/" + event + "/ownership-transfers"), stranger), Map.of("recipientUserId", target.id()), 403, "EVENT_ACCESS_DENIED");
-        UUID transfer = offer(event, owner, target);
-        error(auth(post("/events/" + event + "/ownership-transfers"), owner), Map.of("recipientUserId", target.id()), 409, "OWNERSHIP_TRANSFER_PENDING");
-        mvc.perform(auth(post(transferPath(event, transfer) + "/accept"), stranger)).andExpect(status().isForbidden());
-        mvc.perform(auth(delete(transferPath(event, transfer)), target)).andExpect(status().isForbidden());
-        mvc.perform(auth(get("/events/ownership-transfers/incoming"), target)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(transfer.toString()));
-        participate(event, target, "DECLINED");
-        mvc.perform(auth(post(transferPath(event, transfer) + "/accept"), target)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("TRANSFER_RECIPIENT_NOT_ACCEPTED"));
+        error(auth(patch(ownerPath(event)), stranger), Map.of("ownerUserId", target.id()), 403, "EVENT_ACCESS_DENIED");
+        error(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", UUID.randomUUID()), 404, "USER_NOT_FOUND");
+        error(auth(patch(ownerPath(UUID.randomUUID())), owner), Map.of("ownerUserId", target.id()), 404, "EVENT_NOT_FOUND");
+        error(auth(patch(ownerPath(event)), owner), Map.of(), 400, "VALIDATION_ERROR");
+        error(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", "invalid"), 400, "INVALID_REQUEST");
+        mvc.perform(patch(ownerPath(event)).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("ownerUserId", target.id())))).andExpect(status().isUnauthorized());
         assertEquals(owner.id(), events.findById(event).orElseThrow().getOwnerUserId());
     }
 
     @Test
-    void cancellationDeclineAndStaleConfirmationDoNotAffectReplacementOffer() throws Exception {
+    void formerOwnerRemainsAParticipantAndOnlyCurrentOwnerCanTransferAgain() throws Exception {
         Account owner = register(), target = register();
         UUID event = create(owner);
         participate(event, target, "ACCEPTED");
-        UUID first = offer(event, owner, target);
-        mvc.perform(auth(delete(transferPath(event, first)), owner)).andExpect(status().isNoContent());
-        UUID second = offer(event, owner, target);
-        mvc.perform(auth(post(transferPath(event, first) + "/accept"), target)).andExpect(status().isNotFound());
-        mvc.perform(auth(post(transferPath(event, second) + "/decline"), target)).andExpect(status().isNoContent());
-        mvc.perform(auth(get("/events/" + event + "/ownership-transfers/current"), owner)).andExpect(status().isNoContent());
-        UUID third = offer(event, owner, target);
-        mvc.perform(auth(post(transferPath(event, third) + "/accept"), target)).andExpect(status().isOk());
-        mvc.perform(auth(post(transferPath(event, third) + "/accept"), target)).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void deletingRecipientCancelsOfferWithoutDeletingOrTransferringEvent() throws Exception {
-        Account owner = register(), target = register();
-        UUID event = create(owner);
-        participate(event, target, "ACCEPTED");
-        offer(event, owner, target);
-        mvc.perform(body(auth(delete("/users/me"), target), Map.of("password", target.password()))).andExpect(status().isNoContent());
+        transfer(event, owner, target);
+        mvc.perform(auth(get("/events/" + event), owner)).andExpect(status().isOk());
+        mvc.perform(auth(delete("/events/" + event), owner)).andExpect(status().isForbidden());
+        error(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", target.id()), 403, "EVENT_ACCESS_DENIED");
+        transfer(event, target, owner);
         assertEquals(owner.id(), events.findById(event).orElseThrow().getOwnerUserId());
-        assertEquals(0, count("select count(*) from event_ownership_transfers where event_id = ?", event));
     }
 
     @Test
-    void existingEventsAreBackfilledAndSwaggerDescribesErrorsAndConfirmation() throws Exception {
+    void deletionRemainsBlockedUntilEveryOwnedEventIsTransferred() throws Exception {
+        Account owner = register(), target = register();
+        UUID first = create(owner), second = create(owner);
+        participate(first, target, "ACCEPTED");
+        participate(second, target, "ACCEPTED");
+        transfer(first, owner, target);
+        error(auth(delete("/users/me"), owner), Map.of("password", owner.password()), 409, "USER_OWNS_EVENTS");
+        transfer(second, owner, target);
+        mvc.perform(body(auth(delete("/users/me"), owner), Map.of("password", owner.password())))
+                .andExpect(status().isNoContent());
+        assertEquals(target.id(), events.findById(first).orElseThrow().getOwnerUserId());
+        assertEquals(target.id(), events.findById(second).orElseThrow().getOwnerUserId());
+    }
+
+    @Test
+    void migrationKeepsExistingOwnersAndSwaggerOnlyExposesImmediateTransfer() throws Exception {
         assertEquals(0, jdbc.queryForObject("select count(*) from events where owner_user_id is null", Integer.class));
         assertTrue(jdbc.queryForObject("select count(*) from events where owner_user_id = creator_user_id", Integer.class) > 0);
         assertEquals(0, jdbc.queryForObject("select count(*) from events e left join user_events ue on ue.event_id=e.id and ue.user_id=e.owner_user_id and ue.status='ACCEPTED' where ue.user_id is null", Integer.class));
+        assertNull(jdbc.queryForObject("select to_regclass('event_ownership_transfers')::text", String.class));
         JsonNode spec = json(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertTrue(spec.at("/paths/~1users~1me/delete/responses/409/content/application~1json/examples/USER_OWNS_EVENTS").isObject());
-        assertTrue(spec.at("/paths/~1events~1{id}~1ownership-transfers~1current/get/responses/200/content").isObject());
-        assertTrue(spec.at("/paths/~1events~1{id}~1ownership-transfers~1{transferId}~1accept/post/responses/409").isObject());
+        assertTrue(spec.at("/paths/~1events~1{id}~1owner/patch/responses/200").isObject());
+        assertTrue(spec.at("/paths/~1events~1{id}~1owner/patch/responses/409/content/application~1json/examples/TRANSFER_RECIPIENT_NOT_ACCEPTED").isObject());
+        assertFalse(spec.get("paths").toString().contains("ownership-transfers"));
+        assertFalse(spec.at("/info/description").asText().contains("OWNERSHIP_TRANSFER_PENDING"));
     }
 
     @Test
-    void concurrentAcceptanceAndRecipientDeletionCannotLeaveAnOwnerlessEvent() throws Exception {
+    void concurrentTransferAndRecipientDeletionCannotLeaveAnOwnerlessEvent() throws Exception {
         Account owner = register(), target = register();
         UUID event = create(owner);
         participate(event, target, "ACCEPTED");
-        UUID transfer = offer(event, owner, target);
         CyclicBarrier barrier = new CyclicBarrier(2);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var accept = executor.submit(() -> {
+            var handover = executor.submit(() -> {
                 barrier.await(10, TimeUnit.SECONDS);
-                return mvc.perform(auth(post(transferPath(event, transfer) + "/accept"), target)).andReturn().getResponse().getStatus();
+                return mvc.perform(body(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", target.id())))
+                        .andReturn().getResponse().getStatus();
             });
             var remove = executor.submit(() -> {
                 barrier.await(10, TimeUnit.SECONDS);
                 return mvc.perform(body(auth(delete("/users/me"), target), Map.of("password", target.password())))
                         .andReturn().getResponse().getStatus();
             });
-            int accepted = accept.get(20, TimeUnit.SECONDS), deleted = remove.get(20, TimeUnit.SECONDS);
-            assertTrue((accepted == 200 && deleted == 409)
-                    || (deleted == 204 && List.of(401, 404).contains(accepted)), "accept=" + accepted + ", delete=" + deleted);
+            int transferred = handover.get(20, TimeUnit.SECONDS), deleted = remove.get(20, TimeUnit.SECONDS);
+            assertTrue((transferred == 200 && deleted == 409) || (deleted == 204 && transferred == 404),
+                    "transfer=" + transferred + ", delete=" + deleted);
             UUID finalOwner = events.findById(event).orElseThrow().getOwnerUserId();
             assertTrue(users.existsById(finalOwner));
             assertEquals(deleted == 204 ? owner.id() : target.id(), finalOwner);
@@ -212,6 +212,30 @@ class OwnershipTests {
         }
     }
 
+    @Test
+    void concurrentTransfersByFormerOwnerCanOnlyHaveOneWinner() throws Exception {
+        Account owner = register(), first = register(), second = register();
+        UUID event = create(owner);
+        participate(event, first, "ACCEPTED");
+        participate(event, second, "ACCEPTED");
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var one = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return mvc.perform(body(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", first.id())))
+                        .andReturn().getResponse().getStatus();
+            });
+            var two = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return mvc.perform(body(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", second.id())))
+                        .andReturn().getResponse().getStatus();
+            });
+            int firstStatus = one.get(20, TimeUnit.SECONDS), secondStatus = two.get(20, TimeUnit.SECONDS);
+            assertTrue((firstStatus == 200 && secondStatus == 403) || (firstStatus == 403 && secondStatus == 200));
+            assertEquals(firstStatus == 200 ? first.id() : second.id(), events.findById(event).orElseThrow().getOwnerUserId());
+        }
+    }
+
     private Account register() throws Exception {
         String email = UUID.randomUUID() + "@example.test", password = UUID.randomUUID().toString();
         var result = mvc.perform(body(post("/auth/register"), Map.of("email", email, "username", UUID.randomUUID().toString(), "password", password)))
@@ -228,7 +252,7 @@ class OwnershipTests {
                 .andExpect(status().isCreated()).andReturn();
         UUID id = UUID.fromString(json(result.getResponse().getContentAsString()).get("id").asText());
         createdEvents.add(id);
-        mvc.perform(auth(get("/events/owned"), owner)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id.toString()));
+        mvc.perform(auth(get("/events/owned"), owner)).andExpect(status().isOk()).andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(id.toString())));
         return id;
     }
 
@@ -236,10 +260,9 @@ class OwnershipTests {
         jdbc.update("insert into user_events(user_id,event_id,status) values (?,?,?) on conflict(user_id,event_id) do update set status=excluded.status", user.id(), event, status);
     }
 
-    private UUID offer(UUID event, Account owner, Account recipient) throws Exception {
-        var result = mvc.perform(body(auth(post("/events/" + event + "/ownership-transfers"), owner), Map.of("recipientUserId", recipient.id())))
-                .andExpect(status().isCreated()).andReturn();
-        return UUID.fromString(json(result.getResponse().getContentAsString()).get("id").asText());
+    private void transfer(UUID event, Account owner, Account recipient) throws Exception {
+        mvc.perform(body(auth(patch(ownerPath(event)), owner), Map.of("ownerUserId", recipient.id())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ownerUserId").value(recipient.id().toString()));
     }
 
     private void error(MockHttpServletRequestBuilder request, Object body, int status, String code) throws Exception {
@@ -254,7 +277,7 @@ class OwnershipTests {
         return request.contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(value));
     }
 
-    private String transferPath(UUID event, UUID transfer) { return "/events/" + event + "/ownership-transfers/" + transfer; }
+    private String ownerPath(UUID event) { return "/events/" + event + "/owner"; }
     private JsonNode json(String value) { return mapper.readTree(value); }
     private int count(String sql, UUID id) { return jdbc.queryForObject(sql, Integer.class, id); }
     private record Account(UUID id, String email, String password, String token, String refresh) {}

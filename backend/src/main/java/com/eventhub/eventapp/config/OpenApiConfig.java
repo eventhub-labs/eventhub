@@ -73,6 +73,9 @@ public class OpenApiConfig {
                 if (path.startsWith("/users")) {
                     responses.addApiResponse("404", errorResponse(ErrorCode.USER_NOT_FOUND));
                 }
+                if (path.equals("/users/me/img") && method == HttpMethod.GET) {
+                    responses.addApiResponse("404", errorResponse(ErrorCode.USER_NOT_FOUND, ErrorCode.AVATAR_NOT_FOUND));
+                }
                 if (path.equals("/auth/login") || path.equals("/users/me/password")
                         || (path.equals("/users/me") && method == HttpMethod.DELETE)) {
                     unauthorized.add(ErrorCode.INVALID_CREDENTIALS);
@@ -82,13 +85,8 @@ public class OpenApiConfig {
                 }
                 if (path.startsWith("/events")) {
                     responses.addApiResponse("403", errorResponse(ErrorCode.ACCESS_DENIED, ErrorCode.EVENT_ACCESS_DENIED));
-                    responses.addApiResponse("404", path.contains("{transferId}")
-                            ? errorResponse(ErrorCode.EVENT_NOT_FOUND, ErrorCode.USER_NOT_FOUND, ErrorCode.OWNERSHIP_TRANSFER_NOT_FOUND)
-                            : errorResponse(ErrorCode.EVENT_NOT_FOUND, ErrorCode.USER_NOT_FOUND));
-                    if (path.endsWith("/ownership-transfers") && method == HttpMethod.POST) {
-                        responses.addApiResponse("409", errorResponse(ErrorCode.OWNERSHIP_TRANSFER_PENDING,
-                                ErrorCode.TRANSFER_RECIPIENT_NOT_ACCEPTED));
-                    } else if (path.endsWith("/accept")) {
+                    responses.addApiResponse("404", errorResponse(ErrorCode.EVENT_NOT_FOUND, ErrorCode.USER_NOT_FOUND));
+                    if (path.equals("/events/{id}/owner") && method == HttpMethod.PATCH) {
                         responses.addApiResponse("409", errorResponse(ErrorCode.TRANSFER_RECIPIENT_NOT_ACCEPTED));
                     }
                 }

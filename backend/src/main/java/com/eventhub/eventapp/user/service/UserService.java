@@ -47,12 +47,12 @@ public class UserService {
 
     public PublicUserProfileResponseDTO getPublicProfileInfo(UUID id){
         User u = this.userRepository.findById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
-        return new PublicUserProfileResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg());
+        return new PublicUserProfileResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getAboutMe(), u.getCreatedAt());
     }
 
     public FullProfileInfoResponseDTO getFullProfileInfo(UUID id){
         User u = this.userRepository.findById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
-        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail());
+        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe(), u.getCreatedAt());
     }
 
     @Transactional
@@ -93,7 +93,10 @@ public class UserService {
         if(modifyProfileRequestDTO.username()!=null)
             u.setUsername(modifyProfileRequestDTO.username());
 
-        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail());
+        if(modifyProfileRequestDTO.aboutMe()!=null)
+            u.setAboutMe(modifyProfileRequestDTO.aboutMe());
+
+        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe(), u.getCreatedAt());
     }
 
     @Transactional
@@ -130,6 +133,13 @@ public class UserService {
         String path = this.fileService.saveFile(file);
 
         replaceImage(u, path, path);
+    }
+
+    @Transactional
+    public void deleteUserImg(UUID id) {
+        User user = userRepository.lockById(id)
+                .orElseThrow(() -> new UserNotFoundException("User does not exist"));
+        replaceImage(user, null, null);
     }
 
     private void replaceImage(User user, String replacement, String uploadedFile) {

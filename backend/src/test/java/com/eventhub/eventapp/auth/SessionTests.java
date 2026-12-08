@@ -179,8 +179,8 @@ class SessionTests {
         Device first = register("First");
         Device second = login(first, "Second");
         var rotation = sessionService.refresh(first.refresh());
-        jdbc.update("update auth_sessions set refreshed_at = current_timestamp - interval '10 seconds' where id = ?",
-                first.sessionId());
+        jdbc.update("update auth_sessions set refreshed_at = ? where id = ?",
+                java.sql.Timestamp.from(Instant.now().minusSeconds(10)), first.sessionId());
         assertThrows(InvalidRefreshTokenException.class, () -> sessionService.refresh(first.refresh()));
         assertNotNull(sessions.findById(first.sessionId()).orElseThrow().getRevokedAt());
         assertRejected(first);

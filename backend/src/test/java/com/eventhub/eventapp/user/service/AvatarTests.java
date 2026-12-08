@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -39,6 +40,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -72,6 +74,8 @@ class AvatarTests {
     private SessionService sessionService;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ObjectMapper mapper;
 
     private final Set<UUID> createdUsers = new HashSet<>();
 
@@ -152,6 +156,72 @@ class AvatarTests {
         assertEquals("replacement", Files.readString(storage.resolve(replacement)));
         assertEquals(replacement, avatar(userId));
         assertEquals(1, fileCount());
+    }
+
+    @Test
+    void deleteEndpointClearsOnlyCurrentUsersAvatarAndIsIdempotent() throws Exception {
+        UUID userId = createUser(), otherId = createUser();
+        userService.modifyUserImg(userId, image("mine"));
+        userService.modifyUserImg(otherId, image("other"));
+        String oldFile = avatar(userId), otherFile = avatar(otherId);
+        String authorization = "Bearer " + sessionService.openSession(userId, "Avatar removal test").accessToken();
+        mvc.perform(delete("/users/me/img")).andExpect(status().isUnauthorized());
+        assertTrue(Files.exists(storage.resolve(oldFile)));
+        mvc.perform(delete("/users/me/img").header("Authorization", authorization))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        assertNull(avatar(userId));
+        assertFalse(Files.exists(storage.resolve(oldFile)));
+        assertEquals(otherFile, avatar(otherId));
+        assertTrue(Files.exists(storage.resolve(otherFile)));
+        mvc.perform(get("/users/me").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.imgUrl").isEmpty());
+        mvc.perform(get("/users/me/img").header("Authorization", authorization))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("AVATAR_NOT_FOUND"));
+        mvc.perform(delete("/users/me/img").header("Authorization", authorization)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void missingAvatarReturns404AndDeletionStillClearsItsReference() throws Exception {
+        UUID userId = createUser();
+        String authorization = "Bearer " + sessionService.openSession(userId, "Missing avatar test").accessToken();
+        mvc.perform(get("/users/me/img").header("Authorization", authorization))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("AVATAR_NOT_FOUND"));
+        userService.modifyProfileInfo(userId, profileImage(UUID.randomUUID() + ".png"));
+        mvc.perform(get("/users/me/img").header("Authorization", authorization))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("AVATAR_NOT_FOUND"));
+        mvc.perform(delete("/users/me/img").header("Authorization", authorization)).andExpect(status().isNoContent());
+        assertNull(avatar(userId));
+    }
+
+    @Test
+    void avatarRemovalPreservesFileOnRollbackAndWhileAnotherUserReferencesIt() throws IOException {
+        UUID first = createUser(), second = createUser();
+        userService.modifyUserImg(first, image("shared"));
+        String shared = avatar(first);
+        userService.modifyProfileInfo(second, profileImage(shared));
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            userService.deleteUserImg(first);
+            assertTrue(Files.exists(storage.resolve(shared)));
+            status.setRollbackOnly();
+        });
+        assertEquals(shared, avatar(first));
+        assertTrue(Files.exists(storage.resolve(shared)));
+        userService.deleteUserImg(first);
+        assertNull(avatar(first));
+        assertTrue(Files.exists(storage.resolve(shared)));
+        userService.deleteUserImg(second);
+        assertFalse(Files.exists(storage.resolve(shared)));
+    }
+
+    @Test
+    void swaggerDocumentsAvatarRemovalAndMissingAvatarError() throws Exception {
+        var result = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn();
+        var spec = mapper.readTree(result.getResponse().getContentAsString());
+        assertTrue(spec.at("/paths/~1users~1me~1img/delete/responses/204").isObject());
+        assertTrue(spec.at("/paths/~1users~1me~1img/delete/requestBody").isMissingNode());
+        assertTrue(spec.at("/paths/~1users~1me~1img/delete/security/0/bearerAuth").isArray());
+        assertTrue(spec.at("/paths/~1users~1me~1img/get/responses/404/content/application~1json/examples/AVATAR_NOT_FOUND").isObject());
+        assertTrue(spec.at("/info/description").asText().contains("AVATAR_NOT_FOUND"));
     }
 
     @Test
@@ -303,7 +373,7 @@ class AvatarTests {
     }
 
     private ModifyProfileRequestDTO profileImage(String file) {
-        return new ModifyProfileRequestDTO(null, null, null, null, null, file);
+        return new ModifyProfileRequestDTO(null, null, null, null, null, file, null);
     }
 
     private long fileCount() throws IOException {
