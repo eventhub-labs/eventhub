@@ -2,7 +2,7 @@ import { useLoaderData } from "react-router";
 
 import { DeleteAccountCard } from "@/features/profile/components/DeleteAccountCard";
 import { PasswordCard } from "@/features/profile/components/PasswordCard";
-import { PersonalInfoCard } from "@/features/profile/components/PersonalInfoCard";
+import { PersonalInfoSection } from "@/features/profile/components/PersonalInfoSection";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
 import type { profileLoader } from "@/features/profile/profile-loader";
 import { useSession } from "@/hooks/useSession";
@@ -24,7 +24,7 @@ export function ProfilePage() {
       {/* Side by side only from `xl`: next to the sidebar, narrower screens
           leave too little room for the two-column fields. */}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
-        <PersonalInfoCard user={user} />
+        <PersonalInfoSection user={user} profile={profile} />
         <div className="flex flex-col gap-4">
           <PasswordCard />
           <DeleteAccountCard />
