@@ -9,6 +9,7 @@ import com.eventhub.eventapp.common.exception.dto.ErrorResponseDTO;
 import com.eventhub.eventapp.common.exception.dto.ValidationErrorResponseDTO;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
 import com.eventhub.eventapp.user.exception.AvatarNotFoundException;
+import com.eventhub.eventapp.user.exception.ImageUploadException;
 import com.eventhub.eventapp.event.exception.EventNotFoundException;
 import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
 import com.eventhub.eventapp.event.exception.InvalidEventException;
@@ -36,7 +37,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ErrorResponseDTO> handleUserAlreadyExists(UserAlreadyExistsException ex){
-        return error(ErrorCode.USER_ALREADY_EXISTS, ex.getMessage());
+        return error(ex.getCode(), ex.getMessage());
     }
 
     @Override
@@ -70,6 +71,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AvatarNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleAvatarNotFound(AvatarNotFoundException ex) {
         return error(ErrorCode.AVATAR_NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(ImageUploadException.class)
+    public ResponseEntity<ErrorResponseDTO> handleImageUpload(ImageUploadException ex) {
+        return error(ex.getCode(), ex.getMessage());
     }
 
     @ExceptionHandler(SessionNotFoundException.class)
