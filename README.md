@@ -57,6 +57,21 @@ EventHub is a full-stack application for organizing events, inviting participant
 
 ## API Documentation
 
+### Profile biography and avatar
+
+`PATCH /users/me` accepts an optional `aboutMe` string of up to 1000 characters.
+It is returned by both private and public profile endpoints. Omit it or send `null`
+to keep the current text; send `""` to clear it. Existing accounts start with no biography.
+Requests over the limit return `400 VALIDATION_ERROR` with `errors.aboutMe`.
+
+Both profile responses include a read-only `created_at` timestamp in ISO 8601 UTC.
+New accounts record it automatically. Accounts that predate migration V7 return
+`null`, since their original registration time was not recorded.
+
+`DELETE /users/me/img` removes the current user's avatar and returns `204`, including
+when it is already absent. `GET /users/me/img` returns `404 AVATAR_NOT_FOUND` when no
+avatar is set or its file is missing. Unused uploaded files are cleaned up after commit.
+
 ### Event ownership and account deletion
 
 Events have an immutable original `creatorUserId` and a current `ownerUserId`.
@@ -64,21 +79,16 @@ Only the current owner can edit or delete an event. Creating an event also adds
 its creator as an accepted participant.
 
 - `GET /events/owned` lists the authenticated user's owned events.
-- `POST /events/{id}/ownership-transfers` takes `{ "recipientUserId": "UUID" }`.
-  The recipient must already be an `ACCEPTED` participant. Only one offer may be pending.
-- `GET /events/ownership-transfers/incoming` lists offers awaiting the user's decision.
-- `GET /events/{id}/ownership-transfers/current` returns the pending offer to its
-  owner or recipient, or `204` to the owner when no offer exists.
-- The selected recipient confirms or declines with
-  `POST /events/{id}/ownership-transfers/{transferId}/accept` or `/decline`.
-- The owner cancels with `DELETE /events/{id}/ownership-transfers/{transferId}`.
+- `PATCH /events/{id}/owner` takes `{ "ownerUserId": "UUID" }` and returns the
+  updated event. Only the current owner can call it; the new owner must already
+  be another `ACCEPTED` participant.
 
-An offer grants no ownership until accepted. Acceptance rechecks participation;
-the previous owner remains a participant. Invitation management is still in progress,
-so these endpoints operate on existing accepted memberships.
+Ownership changes immediately, without an offer or confirmation. The previous owner
+remains a participant and immediately loses management permissions. Invitation
+management is still in progress, so this endpoint operates on existing accepted memberships.
 
 `DELETE /users/me` takes `{ "password": "your password" }`. It returns
-`409 USER_OWNS_EVENTS` until every owned event has been transferred and accepted,
+`409 USER_OWNS_EVENTS` until every owned event has been transferred,
 or deleted. Successful deletion invalidates every session, clears the refresh cookie,
 removes memberships and votes, and cleans up the unused uploaded avatar after commit.
 Events transferred to other users remain, with `creatorUserId: null`.
@@ -86,8 +96,10 @@ Events transferred to other users remain, with `creatorUserId: null`.
 null author identifiers and `authorName: "Deleted user"` for deleted accounts.
 The frontend can localize that label using `authorDeleted`.
 
-Flyway migration V4 backfills existing event owners from their creators. Existing
-migrations are unchanged. Rebuild the backend to apply it; no database reset is needed.
+Flyway migration V4 backfills existing event owners from their creators. V5 adds
+`about_me`; V6 removes obsolete pending ownership offers without changing event
+ownership. Existing migrations are unchanged. Rebuild the backend to apply them;
+no database reset is needed.
 Event archival and automatic ownership assignment are not implemented.
 
 With the existing `backend/.env` configured, run this from the repository root:

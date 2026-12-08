@@ -6,7 +6,6 @@ import com.eventhub.eventapp.event.dto.CreateEventRequestDTO;
 import com.eventhub.eventapp.event.dto.EventResponseDTO;
 import com.eventhub.eventapp.event.dto.ModifyEventRequestDTO;
 import com.eventhub.eventapp.event.dto.OwnershipTransferRequestDTO;
-import com.eventhub.eventapp.event.dto.OwnershipTransferResponseDTO;
 import com.eventhub.eventapp.event.service.EventService;
 import com.eventhub.eventapp.event.service.OwnershipTransferService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -85,51 +84,13 @@ public class EventController {
         return comments.findByEventId(id);
     }
 
-    @GetMapping("/ownership-transfers/incoming")
-    @Operation(summary = "List ownership transfers awaiting your confirmation")
-    public List<OwnershipTransferResponseDTO> incoming(@AuthenticationPrincipal Jwt jwt) {
-        return transfers.incoming(userId(jwt));
-    }
-
-    @PostMapping("/{id}/ownership-transfers")
-    @Operation(summary = "Offer event ownership to an accepted participant",
-            description = "The current owner retains all permissions until the selected recipient accepts.")
-    @ApiResponse(responseCode = "201", description = "Transfer offered", useReturnTypeSchema = true)
-    public ResponseEntity<OwnershipTransferResponseDTO> propose(@AuthenticationPrincipal Jwt jwt,
-            @PathVariable UUID id, @Valid @RequestBody OwnershipTransferRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(transfers.propose(id, userId(jwt), request.recipientUserId()));
-    }
-
-    @GetMapping("/{id}/ownership-transfers/current")
-    @Operation(summary = "Get a pending transfer as its owner or recipient")
-    @ApiResponse(responseCode = "200", description = "Pending transfer", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "204", description = "No pending transfer")
-    public ResponseEntity<OwnershipTransferResponseDTO> current(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return transfers.current(id, userId(jwt)).map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.noContent().build());
-    }
-
-    @PostMapping("/{id}/ownership-transfers/{transferId}/accept")
-    @Operation(summary = "Accept ownership as the selected recipient",
-            description = "The recipient must still be an accepted participant.")
-    public EventResponseDTO accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID transferId) {
-        return EventResponseDTO.from(transfers.accept(id, transferId, userId(jwt)));
-    }
-
-    @PostMapping("/{id}/ownership-transfers/{transferId}/decline")
-    @Operation(summary = "Decline an ownership transfer as the selected recipient")
-    @ApiResponse(responseCode = "204", description = "Transfer declined")
-    public ResponseEntity<Void> decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID transferId) {
-        transfers.decline(id, transferId, userId(jwt));
-        return ResponseEntity.noContent().build();
-    }
-
-    @DeleteMapping("/{id}/ownership-transfers/{transferId}")
-    @Operation(summary = "Cancel a pending ownership transfer as the current owner")
-    @ApiResponse(responseCode = "204", description = "Transfer cancelled")
-    public ResponseEntity<Void> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID transferId) {
-        transfers.cancel(id, transferId, userId(jwt));
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{id}/owner")
+    @Operation(summary = "Immediately transfer event ownership to an accepted participant",
+            description = "Only the current owner can transfer ownership. No confirmation is required. "
+                    + "The previous owner remains a participant and immediately loses management permissions.")
+    public EventResponseDTO transferOwnership(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody OwnershipTransferRequestDTO request) {
+        return EventResponseDTO.from(transfers.transfer(id, userId(jwt), request.ownerUserId()));
     }
 
     private UUID userId(Jwt jwt) {

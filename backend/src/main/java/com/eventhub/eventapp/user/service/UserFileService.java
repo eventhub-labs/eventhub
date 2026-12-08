@@ -1,5 +1,7 @@
 package com.eventhub.eventapp.user.service;
 
+import com.eventhub.eventapp.user.exception.AvatarNotFoundException;
+
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -85,13 +87,16 @@ public class UserFileService {
     }
 
     public Resource getFile(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            throw new AvatarNotFoundException();
+        }
         try {
             Path filePath = resolveFile(fileName);
 
             Resource resource = new UrlResource(filePath.toUri());
 
-            if (!resource.exists()) {
-                throw new RuntimeException("File not found");
+            if (!Files.isRegularFile(filePath) || !resource.isReadable()) {
+                throw new AvatarNotFoundException();
             }
 
             return resource;
