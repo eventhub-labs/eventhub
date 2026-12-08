@@ -13,8 +13,9 @@ import {
   GlassDropdownSeparator,
   GlassDropdownTrigger,
 } from "@/components/ui/glass-dropdown-menu";
-import { getInitials } from "@/features/dashboard/user-initials";
+import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
 import { useSession } from "@/hooks/useSession";
+import { useUserPhoto } from "@/hooks/useUserPhoto";
 
 interface UserMenuProps {
   onLogout: () => void;
@@ -24,6 +25,8 @@ interface UserMenuProps {
 export function UserMenu({ onLogout, isLoggingOut }: UserMenuProps) {
   const session = useSession();
   const navigate = useNavigate();
+  // Before the early return: hooks run on every render.
+  const photo = useUserPhoto(session?.user.imgUrl ?? null);
 
   // ProtectedLayout doesn't render the frame without a session; this only narrows the type.
   if (!session) return null;
@@ -43,12 +46,7 @@ export function UserMenu({ onLogout, isLoggingOut }: UserMenuProps) {
         // other top bar controls. Right padding only next to the chevron (sm+).
         className="group flex shrink-0 items-center gap-1 rounded-full sm:pr-1 focus-visible:ring-2 focus-visible:ring-white/70 hover:brightness-125 transition"
       >
-        <span
-          aria-hidden
-          className="flex size-10 items-center justify-center rounded-full bg-indigo-500 text-sm font-semibold text-white shadow-[inset_0_1px_1px_rgb(255_255_255/0.4)]"
-        >
-          {getInitials(user)}
-        </span>
+        <ProfileAvatar user={user} imageUrl={photo} size="sm" />
         <HugeiconsIcon
           icon={ArrowDown01Icon}
           size={16}

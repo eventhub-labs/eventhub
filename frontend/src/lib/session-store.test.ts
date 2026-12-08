@@ -115,3 +115,29 @@ describe("signed-in marker", () => {
     expect(() => store.clearSession()).not.toThrow();
   });
 });
+
+describe("updateSessionUser", () => {
+  const renamed: SessionUser = { ...user, username: "alex_new", name: "Alex" };
+
+  it("replaces the user, keeps the token and notifies subscribers", () => {
+    const before = store.setSession(accessToken, user);
+    const listener = vi.fn();
+    store.subscribeSession(listener);
+
+    store.updateSessionUser(renamed);
+
+    expect(store.getSession()).toStrictEqual({ ...before, user: renamed });
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  // A session that ended while a profile save was in flight stays ended.
+  it("does nothing without a session", () => {
+    const listener = vi.fn();
+    store.subscribeSession(listener);
+
+    store.updateSessionUser(renamed);
+
+    expect(store.getSession()).toBeNull();
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

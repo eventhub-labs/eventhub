@@ -15,8 +15,11 @@ import { cn } from "@/lib/utils";
 interface GlassButtonProps extends ComponentProps<"button"> {
   /** Frosted tint 0–1. */
   tint?: number;
-  /** "icon" = circular disc, "capsule" = text pill, "solid" = white high-emphasis pill (ignores tint). */
-  variant?: "icon" | "capsule" | "solid";
+  /**
+   * "icon" = circular disc, "capsule" = text pill, "solid" = white high-emphasis pill,
+   * "danger" = red pill for destructive actions (solid and danger ignore tint).
+   */
+  variant?: "icon" | "capsule" | "solid" | "danger";
   /** EventHub addition (not upstream): "md" = 48 px, "sm" = 40 px (the height of GlassInput). */
   size?: "md" | "sm";
   children?: ReactNode;
@@ -26,6 +29,12 @@ interface GlassButtonProps extends ComponentProps<"button"> {
 const sizeClasses = {
   md: { icon: "size-12", capsule: "h-12 px-6", solid: "h-12 px-6 text-base" },
   sm: { icon: "size-10", capsule: "h-10 px-4", solid: "h-10 px-4 text-sm" },
+} as const;
+
+// EventHub addition (not upstream): fill colours of the solid-shaped variants.
+const filledClasses = {
+  solid: "bg-white text-neutral-900",
+  danger: "bg-red-300 text-neutral-950",
 } as const;
 
 export function GlassButton({
@@ -44,7 +53,8 @@ export function GlassButton({
   const scaleEl = useRef<HTMLSpanElement | null>(null);
   const scale = useRef(new Track(1));
   const isIcon = variant === "icon";
-  const isSolid = variant === "solid";
+  // EventHub addition (not upstream): "danger" is shaped like "solid".
+  const isSolid = variant === "solid" || variant === "danger";
 
   const press = () => {
     scale.current.watch((v) => {
@@ -93,11 +103,12 @@ export function GlassButton({
         className="block origin-center"
         style={{ scale: "1" }}
       >
-        {/* EventHub addition (not upstream): solid variant. Re-apply if this file is re-pulled from the registry. */}
-        {isSolid ? (
+        {/* EventHub addition (not upstream): solid and danger variants. Re-apply if this file is re-pulled from the registry. */}
+        {variant === "solid" || variant === "danger" ? (
           <span
             className={cn(
-              "flex w-full items-center justify-center rounded-full bg-white font-semibold text-neutral-900 shadow-lg shadow-black/20",
+              "flex w-full items-center justify-center rounded-full font-semibold shadow-lg shadow-black/20",
+              filledClasses[variant],
               sizeClasses[size].solid,
             )}
           >

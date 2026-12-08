@@ -6,8 +6,10 @@ type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export interface HttpRequestOptions {
   method?: HttpMethod;
-  /** Sent as JSON. */
+  /** Sent as JSON, or as multipart/form-data when it's FormData (file uploads). */
   body?: unknown;
+  /** "blob" for binary answers such as images; JSON otherwise. */
+  responseType?: "json" | "blob";
   accessToken?: string;
 }
 
@@ -42,10 +44,12 @@ export class NetworkError extends Error {
 // No auth logic here: public endpoints use this directly, protected ones go through apiRequest().
 export async function httpRequest<T>(
   path: string,
-  { method = "GET", body, accessToken }: HttpRequestOptions = {},
+  { method = "GET", body, responseType = "json", accessToken }: HttpRequestOptions = {},
 ): Promise<T> {
+  const isFormData = body instanceof FormData;
   const headers = new Headers();
-  if (body !== undefined) headers.set("Content-Type", "application/json");
+  // FormData gets no Content-Type here: the browser sets it, with the boundary.
+  if (body !== undefined && !isFormData) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
 
   let response: Response;
@@ -53,7 +57,7 @@ export async function httpRequest<T>(
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isFormData ? body : JSON.stringify(body),
       // The API is on another origin; without this the browser neither stores
       // nor sends the httpOnly refresh cookie.
       credentials: "include",
@@ -69,6 +73,7 @@ export async function httpRequest<T>(
     // Callers of no-content endpoints type T as void.
     return undefined as T;
   }
+  if (responseType === "blob") return (await response.blob()) as T;
   return (await response.json()) as T;
 }
 

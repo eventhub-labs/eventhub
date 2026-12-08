@@ -5,6 +5,7 @@ import { ProtectedLayout } from "@/features/auth/components/ProtectedLayout";
 import { redirectIfSignedIn } from "@/features/auth/optional-session";
 import { requireSession } from "@/features/auth/require-session";
 import type { PageHandle } from "@/features/dashboard/page-title";
+import { profileLoader } from "@/features/profile/profile-loader";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { WelcomePage } from "@/pages/WelcomePage";
 
@@ -58,6 +59,8 @@ export const router = createBrowserRouter([
           {
             path: "/profile",
             handle: { title: "Profile" } satisfies PageHandle,
+            // Starts GET /users/me alongside the page's code download.
+            loader: profileLoader,
             lazy: {
               Component: async () => (await import("@/pages/ProfilePage")).ProfilePage,
             },
