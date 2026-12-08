@@ -3,16 +3,20 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { GlassSurface } from "@/components/ui/glass";
+import { MemberSince } from "@/features/profile/components/MemberSince";
 import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
 import { ProfilePhotoDialog } from "@/features/profile/components/ProfilePhotoDialog";
 import type { SessionUser } from "@/types/auth";
+import type { CurrentUserProfile } from "@/types/user";
 
 interface ProfileHeaderProps {
   user: SessionUser;
+  /** From profileLoader; resolves to null when the request failed. */
+  profile: Promise<CurrentUserProfile | null>;
 }
 
-// Stands in for values the backend doesn't provide yet (join date, event
-// counts); screen readers hear words instead of a dash.
+// Stands in for values the backend doesn't provide yet (event counts);
+// screen readers hear words instead of a dash.
 const notAvailable = (
   <>
     <span aria-hidden>—</span>
@@ -22,7 +26,7 @@ const notAvailable = (
 
 const stats = ["Events organised", "Events joined"] as const;
 
-export function ProfileHeader({ user }: ProfileHeaderProps) {
+export function ProfileHeader({ user, profile }: ProfileHeaderProps) {
   const [isPhotoDialogOpen, setPhotoDialogOpen] = useState(false);
   const fullName = [user.name, user.surname]
     .map((part) => part?.trim())
@@ -60,7 +64,8 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
             {fullName || user.username}
           </h2>
           <p className="mt-1 text-sm text-white/70 wrap-anywhere">
-            @{user.username} · {user.email} · Member since {notAvailable}
+            @{user.username} · {user.email}
+            <MemberSince profile={profile} />
           </p>
         </div>
         <div className="flex gap-3 max-sm:w-full flex-wrap">
