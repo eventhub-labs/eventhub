@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.UUID;
+import java.time.Instant;
 
 @Entity
 @Table(name = "users")
@@ -15,6 +16,15 @@ public class User {
     @Getter
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @Getter
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt;
+
+    @PrePersist
+    protected void recordCreationTime() {
+        this.createdAt = Instant.now();
+    }
 
     @Getter
     @Setter

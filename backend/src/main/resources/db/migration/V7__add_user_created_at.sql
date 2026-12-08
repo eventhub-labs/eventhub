@@ -1,0 +1,3 @@
+-- Historical creation times were never recorded; keep them unknown.
+ALTER TABLE users ADD COLUMN created_at TIMESTAMPTZ;
+ALTER TABLE users ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;

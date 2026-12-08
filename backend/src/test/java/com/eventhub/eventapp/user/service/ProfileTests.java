@@ -4,6 +4,7 @@ import com.eventhub.eventapp.auth.service.SessionService;
 import com.eventhub.eventapp.user.domain.Role;
 import com.eventhub.eventapp.user.domain.User;
 import com.eventhub.eventapp.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 import java.util.UUID;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -30,6 +32,53 @@ class ProfileTests {
     @Autowired UserRepository users;
     @Autowired SessionService sessions;
     @Autowired JdbcTemplate jdbc;
+    @Autowired EntityManager entityManager;
+
+    @Test
+    void creationTimeIsPersistedReturnedInBothProfilesAndUnchangedByEditing() throws Exception {
+        Instant before = Instant.now();
+        User user = createUser();
+        UUID userId = user.getId();
+        String auth = authorization(user);
+        users.flush();
+        Instant createdAt = jdbc.queryForObject("select created_at from users where id = ?",
+                (rs, row) -> rs.getTimestamp(1).toInstant(), userId);
+        assertNotNull(createdAt);
+        assertFalse(createdAt.isBefore(before.minusMillis(1)));
+        assertFalse(createdAt.isAfter(Instant.now().plusMillis(1)));
+        entityManager.clear();
+        var result = mvc.perform(get("/users/me").header("Authorization", auth)).andExpect(status().isOk()).andReturn();
+        var profile = mapper.readTree(result.getResponse().getContentAsString());
+        assertEquals(createdAt, Instant.parse(profile.get("created_at").asText()));
+        assertFalse(profile.has("createdAt"));
+        mvc.perform(get("/users/" + userId + "/profile").header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.created_at").value(profile.get("created_at").asText()));
+        mvc.perform(patch("/users/me").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"aboutMe\":\"Updated biography\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.created_at").value(profile.get("created_at").asText()));
+        users.flush();
+        entityManager.clear();
+        assertEquals(createdAt, users.findById(userId).orElseThrow().getCreatedAt());
+    }
+
+    @Test
+    void historicalAccountsKeepUnknownCreationTimeAfterEditing() throws Exception {
+        User user = createUser();
+        UUID userId = user.getId();
+        String auth = authorization(user);
+        users.flush();
+        jdbc.update("update users set created_at = null where id = ?", userId);
+        entityManager.clear();
+        mvc.perform(get("/users/me").header("Authorization", auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.created_at").isEmpty());
+        mvc.perform(get("/users/" + userId + "/profile").header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.created_at").isEmpty());
+        mvc.perform(patch("/users/me").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Updated name\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.created_at").isEmpty());
+        users.flush();
+        assertNull(jdbc.queryForObject("select created_at from users where id = ?", java.sql.Timestamp.class, userId));
+    }
 
     @Test
     void biographySupports1000CharactersAndAppearsInPrivateAndPublicProfiles() throws Exception {
@@ -91,6 +140,10 @@ class ProfileTests {
         assertEquals(1000, spec.at("/components/schemas/ModifyProfileRequestDTO/properties/aboutMe/maxLength").asInt());
         assertTrue(spec.at("/components/schemas/FullProfileInfoResponseDTO/properties/aboutMe").isObject());
         assertTrue(spec.at("/components/schemas/PublicUserProfileResponseDTO/properties/aboutMe").isObject());
+        assertEquals("date-time", spec.at("/components/schemas/FullProfileInfoResponseDTO/properties/created_at/format").asText());
+        assertTrue(spec.at("/components/schemas/FullProfileInfoResponseDTO/properties/created_at/readOnly").asBoolean());
+        assertEquals("date-time", spec.at("/components/schemas/PublicUserProfileResponseDTO/properties/created_at/format").asText());
+        assertTrue(spec.at("/components/schemas/ModifyProfileRequestDTO/properties/created_at").isMissingNode());
     }
 
     private User createUser() {

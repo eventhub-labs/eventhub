@@ -64,6 +64,10 @@ It is returned by both private and public profile endpoints. Omit it or send `nu
 to keep the current text; send `""` to clear it. Existing accounts start with no biography.
 Requests over the limit return `400 VALIDATION_ERROR` with `errors.aboutMe`.
 
+Both profile responses include a read-only `created_at` timestamp in ISO 8601 UTC.
+New accounts record it automatically. Accounts that predate migration V7 return
+`null`, since their original registration time was not recorded.
+
 `DELETE /users/me/img` removes the current user's avatar and returns `204`, including
 when it is already absent. `GET /users/me/img` returns `404 AVATAR_NOT_FOUND` when no
 avatar is set or its file is missing. Unused uploaded files are cleaned up after commit.

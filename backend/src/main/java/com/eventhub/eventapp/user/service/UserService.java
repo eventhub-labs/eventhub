@@ -47,12 +47,12 @@ public class UserService {
 
     public PublicUserProfileResponseDTO getPublicProfileInfo(UUID id){
         User u = this.userRepository.findById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
-        return new PublicUserProfileResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getAboutMe());
+        return new PublicUserProfileResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getAboutMe(), u.getCreatedAt());
     }
 
     public FullProfileInfoResponseDTO getFullProfileInfo(UUID id){
         User u = this.userRepository.findById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
-        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe());
+        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe(), u.getCreatedAt());
     }
 
     @Transactional
@@ -96,7 +96,7 @@ public class UserService {
         if(modifyProfileRequestDTO.aboutMe()!=null)
             u.setAboutMe(modifyProfileRequestDTO.aboutMe());
 
-        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe());
+        return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe(), u.getCreatedAt());
     }
 
     @Transactional
