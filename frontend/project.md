@@ -33,6 +33,7 @@
 - Profile stats — "Events organised" and "Events joined" in the profile header show a "—" placeholder. Waiting for the backend: there are no event count endpoints
 - Delete account — the profile's Delete account button does nothing yet. Needs a confirmation dialog that asks for the password (`DELETE /users/me` requires it) and says it can't be undone. The backend refuses while the user owns events (`USER_OWNS_EVENTS`): the dialog says to transfer or delete them first and shows that error clearly. On success clear the session and go to `/` (the backend already clears the refresh cookie). The card's description text comes with it. Use `ModalDialog` and `GlassButton variant="danger"` (made for the photo dialog)
 - Profile photo — backend checks. Uploading and removing work (`docs/plans/022-profile-photo-upload.md`, `023-profile-photo-removal.md`). Waiting for the backend: a file type check (`PATCH /users/me/img` accepts any file, so the browser check in `photo-file.ts` is the only one) and the right `Content-Type` on `GET /users/me/img` (it says `application/json`; browsers still show JPG / PNG / WebP)
+- Sign out other devices after a password change — waiting for the backend: `PATCH /users/me/password` leaves every other session signed in. It belongs in the backend, in the same step as the change; the frontend could only list `GET /auth/sessions` and end each with `DELETE /auth/sessions/{id}`, which can partly fail. Once it's done, the password card can say "You were signed out on other devices"
 
 ### Out of scope
 
@@ -87,7 +88,7 @@ project-root/
 | `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/dashboard` | Dashboard    | yes           | Empty content for now; guarded by `requireSession` loader + `ProtectedLayout`           |
-| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account. "Member since" and the personal information form come from `GET /users/me` (`profileLoader`); the form shows the session's values, disabled, until it answers, and saves to `PATCH /users/me` (the session is updated, so the header and top bar follow). The photo dialog uploads and removes the photo (`PATCH` / `DELETE /users/me/img`); password and delete account send nothing yet. Linked from the avatar menu |
+| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account. "Member since" and the personal information form come from `GET /users/me` (`profileLoader`); the form shows the session's values, disabled, until it answers, and saves to `PATCH /users/me` (the session is updated, so the header and top bar follow). The photo dialog uploads and removes the photo (`PATCH` / `DELETE /users/me/img`); the password card changes the password (`PATCH /users/me/password`); delete account sends nothing yet. Linked from the avatar menu |
 
 Signed-in pages render inside `DashboardLayout` (`src/features/dashboard/`): glass sidebar (a left drawer below `lg`) and top bar. The top bar title comes from the route `handle: { title }`. Nav items whose page doesn't exist yet show as "coming soon" (`to: null` in `nav-items.ts`).
 
@@ -168,8 +169,8 @@ Record important decisions so the agent (and future me) knows why things are the
   - Login / Register pages
   - Login / logout with access + refresh tokens: session restore on reload, signed-in redirects, "session ended" notice; unit + integration tests
   - Dashboard layout: glass sidebar and top bar, mobile drawer, placeholders for features not built yet, page titles in the browser tab. Dashboard content is still empty; `/profile` is a placeholder
-- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`, `018-profile-photo-dialog.md`): personal information filled from `GET /users/me` (session values and a disabled form while loading, "Try again" when it fails) and saved with `PATCH /users/me` (`docs/plans/020-profile-update.md`), profile photo uploaded and removed from the photo dialog and shown in the header, the dialog and the top bar (`docs/plans/022-profile-photo-upload.md`, `023-profile-photo-removal.md`). "Member since" comes from `GET /users/me` (`docs/plans/019-member-since.md`)
-- **Next:** wire the password card to `PATCH /users/me/password` (`backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`)
+- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`, `018-profile-photo-dialog.md`): personal information filled from `GET /users/me` (session values and a disabled form while loading, "Try again" when it fails) and saved with `PATCH /users/me` (`docs/plans/020-profile-update.md`), profile photo uploaded and removed from the photo dialog and shown in the header, the dialog and the top bar (`docs/plans/022-profile-photo-upload.md`, `023-profile-photo-removal.md`), password change (`docs/plans/024-change-password.md`). "Member since" comes from `GET /users/me` (`docs/plans/019-member-since.md`)
+- **Next:** delete account (see "Later": confirmation dialog with password, `DELETE /users/me`)
 
 ## 12. Task template
 

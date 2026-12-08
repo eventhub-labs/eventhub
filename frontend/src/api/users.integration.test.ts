@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { registerUser } from "@/api/auth";
+import { loginUser, registerUser } from "@/api/auth";
 import { apiRequest } from "@/api/client";
 import { NetworkError } from "@/api/http";
 import {
+  changeCurrentUserPassword,
   deleteCurrentUserPhoto,
   getCurrentUserPhoto,
   getCurrentUserProfile,
@@ -11,6 +12,7 @@ import {
   uploadCurrentUserPhoto,
 } from "@/api/users";
 import { formatMemberSince } from "@/features/profile/member-since";
+import { getPasswordServerErrors } from "@/features/profile/password-mappers";
 import { getPhotoUploadError, PHOTO_MAX_BYTES } from "@/features/profile/photo-file";
 import { getProfileServerErrors } from "@/features/profile/profile-mappers";
 import { clearSession } from "@/lib/session-store";
@@ -173,5 +175,41 @@ describe("users against the real backend", () => {
 
   it("answers no content when there is no photo to remove", async () => {
     await expect(deleteCurrentUserPhoto()).resolves.toBeUndefined();
+  });
+
+  it("puts a wrong current password under its field", async () => {
+    const error = await rejectionOf(
+      changeCurrentUserPassword({ currentPassword: "wrong-password", newPassword: "new-password-123" }),
+    );
+
+    expect(getPasswordServerErrors(error)).toStrictEqual({
+      kind: "fields",
+      errors: [["currentPassword", "Current password is incorrect."]],
+    });
+  });
+
+  // Guards the field name in the backend's validation error.
+  it("calls a current password that's too short incorrect", async () => {
+    const error = await rejectionOf(
+      changeCurrentUserPassword({ currentPassword: "short", newPassword: "new-password-123" }),
+    );
+
+    expect(getPasswordServerErrors(error)).toStrictEqual({
+      kind: "fields",
+      errors: [["currentPassword", "Current password is incorrect."]],
+    });
+  });
+
+  it("changes the password: the new one logs in, the old one doesn't", async () => {
+    const newPassword = "new-password-123";
+    await changeCurrentUserPassword({ currentPassword: user.password, newPassword });
+    try {
+      await expect(loginUser({ email: user.email, password: newPassword })).resolves.toBeDefined();
+      const oldLogin = await rejectionOf(loginUser({ email: user.email, password: user.password }));
+      expect(oldLogin).toMatchObject({ status: 401, code: "INVALID_CREDENTIALS" });
+    } finally {
+      // Back to the original: afterAll needs it to delete the account.
+      await changeCurrentUserPassword({ currentPassword: newPassword, newPassword: user.password });
+    }
   });
 });

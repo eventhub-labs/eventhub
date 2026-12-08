@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { jsonResponse, stubFetch, tokenExpiringAt } from "@/api/test-helpers";
 import {
+  changeCurrentUserPassword,
   deleteCurrentUserPhoto,
   getCurrentUserPhoto,
   getCurrentUserProfile,
@@ -138,6 +139,22 @@ describe("deleteCurrentUserPhoto", () => {
     expect(url).toBe("http://api.test/users/me/img");
     expect(init?.method).toBe("DELETE");
     expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
+  });
+});
+
+describe("changeCurrentUserPassword", () => {
+  it("patches /users/me/password with both passwords as JSON and the access token", async () => {
+    setSession(accessToken, user);
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+    const request = { currentPassword: "password123", newPassword: "new-password-123" };
+
+    await expect(changeCurrentUserPassword(request)).resolves.toBeUndefined();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/users/me/password");
+    expect(init?.method).toBe("PATCH");
+    expect(JSON.parse(String(init?.body))).toStrictEqual(request);
     expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${accessToken}`);
   });
 });

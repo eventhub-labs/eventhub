@@ -26,7 +26,7 @@ export function ProfilePage() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
         <PersonalInfoSection user={user} profile={profile} />
         <div className="flex flex-col gap-4">
-          <PasswordCard />
+          <PasswordCard username={user.username} />
           <DeleteAccountCard />
         </div>
       </div>

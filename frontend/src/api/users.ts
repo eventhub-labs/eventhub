@@ -1,5 +1,9 @@
 import { apiRequest } from "@/api/client";
-import type { CurrentUserProfile, UpdateProfileRequest } from "@/types/user";
+import type {
+  ChangePasswordRequest,
+  CurrentUserProfile,
+  UpdateProfileRequest,
+} from "@/types/user";
 
 export function getCurrentUserProfile(): Promise<CurrentUserProfile> {
   return apiRequest<CurrentUserProfile>("/users/me");
@@ -31,4 +35,13 @@ export function updateCurrentUserProfile(
   update: UpdateProfileRequest,
 ): Promise<CurrentUserProfile> {
   return apiRequest<CurrentUserProfile>("/users/me", { method: "PATCH", body: update });
+}
+
+/**
+ * Answers 204. A wrong current password fails with INVALID_CREDENTIALS (401),
+ * which the client doesn't mistake for an expired token. Other sessions stay
+ * signed in.
+ */
+export function changeCurrentUserPassword(request: ChangePasswordRequest): Promise<void> {
+  return apiRequest<void>("/users/me/password", { method: "PATCH", body: request });
 }

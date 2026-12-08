@@ -30,3 +30,9 @@ export interface UpdateProfileRequest {
   phone?: string;
   aboutMe?: string;
 }
+
+/** PATCH /users/me/password (ModifyPasswordRequestDTO). */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
