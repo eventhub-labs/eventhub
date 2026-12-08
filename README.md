@@ -64,13 +64,27 @@ It is returned by both private and public profile endpoints. Omit it or send `nu
 to keep the current text; send `""` to clear it. Existing accounts start with no biography.
 Requests over the limit return `400 VALIDATION_ERROR` with `errors.aboutMe`.
 
-Both profile responses include a read-only `created_at` timestamp in ISO 8601 UTC.
+Both profile responses include a read-only `createdAt` timestamp in ISO 8601 UTC.
 New accounts record it automatically. Accounts that predate migration V7 return
 `null`, since their original registration time was not recorded.
 
 `DELETE /users/me/img` removes the current user's avatar and returns `204`, including
 when it is already absent. `GET /users/me/img` returns `404 AVATAR_NOT_FOUND` when no
 avatar is set or its file is missing. Unused uploaded files are cleaned up after commit.
+
+Profile updates trim email, username, name, surname and phone before validation.
+Email is lowercased and must not be empty; usernames must contain 3–100 characters.
+Omitted or `null` values leave fields unchanged. Empty name, surname or phone strings
+clear those fields to SQL `NULL`. An email conflict returns `409 EMAIL_ALREADY_TAKEN`;
+a username conflict returns `409 USERNAME_ALREADY_TAKEN` (also during concurrent updates).
+Registration keeps its existing `USER_ALREADY_EXISTS` response.
+
+Profile photo uploads accept decoded JPEG and PNG images up to 5 MiB (5242880 bytes)
+and 25 million pixels. The server checks the bytes, not the filename or supplied MIME
+type, and chooses the stored extension from the detected image format. Invalid images
+return `400 INVALID_IMAGE`, unsupported formats return `415 UNSUPPORTED_IMAGE_TYPE`,
+and files over the size limit return `413 PAYLOAD_TOO_LARGE`. The multipart request
+limit is 6 MiB to allow for form headers. A rejected upload leaves the existing avatar intact.
 
 ### Event ownership and account deletion
 

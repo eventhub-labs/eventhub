@@ -3,12 +3,15 @@ package com.eventhub.eventapp.user.controller;
 import com.eventhub.eventapp.user.dto.*;
 import com.eventhub.eventapp.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -68,7 +71,9 @@ public class UserController {
             value = "/me/img",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    @Operation(summary = "Upload a profile image")
+    @Operation(summary = "Upload a profile image",
+            description = "JPEG or PNG, up to 5 MiB (5242880 bytes) and 25 million pixels. "
+                    + "The server validates the image contents; filename and Content-Type are not trusted.")
     @ApiResponse(responseCode = "204", description = "Profile image updated")
     public ResponseEntity<Void> modifyUserImg(@AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file){
         UUID userId = UUID.fromString(jwt.getSubject());
@@ -80,6 +85,9 @@ public class UserController {
 
     @GetMapping("/me/img")
     @Operation(summary = "Get the current user's profile image")
+    @ApiResponse(responseCode = "200", description = "Profile image", content = {
+            @Content(mediaType = "image/png", schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/jpeg", schema = @Schema(type = "string", format = "binary"))})
     public ResponseEntity<Resource> getUserImg(
             @AuthenticationPrincipal Jwt jwt
     ) {
@@ -87,7 +95,9 @@ public class UserController {
 
         Resource resource = userService.getUserImg(userId);
 
-        return ResponseEntity.ok(resource);
+        return ResponseEntity.ok()
+                .contentType(MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                .body(resource);
     }
 
     @DeleteMapping("/me/img")

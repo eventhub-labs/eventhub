@@ -27,6 +27,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import jakarta.servlet.MultipartConfigElement;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -76,6 +80,8 @@ class AvatarTests {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private ObjectMapper mapper;
+    @Autowired
+    private MultipartConfigElement multipartConfig;
 
     private final Set<UUID> createdUsers = new HashSet<>();
 
@@ -98,7 +104,7 @@ class AvatarTests {
         String newFile = avatar(userId);
         assertNotEquals(oldFile, newFile);
         assertFalse(Files.exists(storage.resolve(oldFile)));
-        assertEquals("new", Files.readString(storage.resolve(newFile)));
+        assertArrayEquals(image("new").getBytes(), Files.readAllBytes(storage.resolve(newFile)));
         assertEquals(1, fileCount());
     }
 
@@ -137,7 +143,7 @@ class AvatarTests {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/users/me/img").header("Authorization", authorization))
                 .andExpect(status().isOk())
-                .andExpect(content().string("second"));
+                .andExpect(content().bytes(image("second").getBytes()));
         assertFalse(Files.exists(storage.resolve(previous)));
         assertEquals(1, fileCount());
     }
@@ -153,7 +159,7 @@ class AvatarTests {
         String replacement = files.saveFile(image("replacement"));
         userService.modifyProfileInfo(userId, profileImage(replacement));
         assertFalse(Files.exists(storage.resolve(oldFile)));
-        assertEquals("replacement", Files.readString(storage.resolve(replacement)));
+        assertArrayEquals(image("replacement").getBytes(), Files.readAllBytes(storage.resolve(replacement)));
         assertEquals(replacement, avatar(userId));
         assertEquals(1, fileCount());
     }
@@ -222,6 +228,10 @@ class AvatarTests {
         assertTrue(spec.at("/paths/~1users~1me~1img/delete/security/0/bearerAuth").isArray());
         assertTrue(spec.at("/paths/~1users~1me~1img/get/responses/404/content/application~1json/examples/AVATAR_NOT_FOUND").isObject());
         assertTrue(spec.at("/info/description").asText().contains("AVATAR_NOT_FOUND"));
+        assertTrue(spec.at("/paths/~1users~1me~1img/patch/responses/415/content/application~1json/examples/UNSUPPORTED_IMAGE_TYPE").isObject());
+        assertTrue(spec.at("/paths/~1users~1me~1img/patch/responses/400/content/application~1json/examples/INVALID_IMAGE").isObject());
+        assertTrue(spec.at("/paths/~1users~1me~1img/patch/responses/413/content/application~1json/examples/PAYLOAD_TOO_LARGE").isObject());
+        assertTrue(spec.at("/paths/~1users~1me~1img/patch/description").asText().contains("5 MiB"));
     }
 
     @Test
@@ -325,7 +335,84 @@ class AvatarTests {
     }
 
     @Test
-    void failedFileCopyClosesItsStreamAndRemovesPartialData() throws IOException {
+    void invalidUploadsNeverReplaceTheCurrentAvatar() throws Exception {
+        UUID userId = createUser();
+        userService.modifyUserImg(userId, image("existing"));
+        String oldFile = avatar(userId);
+        String auth = "Bearer " + sessionService.openSession(userId, "Invalid image test").accessToken();
+        for (byte[] contents : new byte[][] {
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "not an image".getBytes(java.nio.charset.StandardCharsets.UTF_8)}) {
+            mvc.perform(multipart(HttpMethod.PATCH, "/users/me/img").header("Authorization", auth)
+                            .file(new MockMultipartFile("file", "fake.png", "image/png", contents)))
+                    .andExpect(status().isUnsupportedMediaType()).andExpect(jsonPath("$.code").value("UNSUPPORTED_IMAGE_TYPE"));
+        }
+        for (byte[] contents : new byte[][] {new byte[0], java.util.Arrays.copyOf(image("truncated").getBytes(), 24)}) {
+            mvc.perform(multipart(HttpMethod.PATCH, "/users/me/img").header("Authorization", auth)
+                            .file(new MockMultipartFile("file", "broken.png", "image/png", contents)))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+        }
+        assertEquals(oldFile, avatar(userId));
+        assertTrue(Files.exists(storage.resolve(oldFile)));
+        assertEquals(1, fileCount());
+    }
+
+    @Test
+    void imageByteLimitIsExplicitAndChecksActualStreamLength() throws Exception {
+        assertEquals(5L * 1024 * 1024, multipartConfig.getMaxFileSize());
+        assertEquals(6L * 1024 * 1024, multipartConfig.getMaxRequestSize());
+        UUID userId = createUser();
+        String auth = "Bearer " + sessionService.openSession(userId, "Image size test").accessToken();
+        byte[] oversized = new byte[UserFileService.MAX_IMAGE_BYTES + 1];
+        mvc.perform(multipart(HttpMethod.PATCH, "/users/me/img").header("Authorization", auth)
+                        .file(new MockMultipartFile("file", "large.png", "image/png", oversized)))
+                .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+        MockMultipartFile falseSize = new MockMultipartFile("file", "large.png", "image/png", oversized) {
+            @Override public long getSize() { return 1; }
+        };
+        var exception = assertThrows(com.eventhub.eventapp.user.exception.ImageUploadException.class,
+                () -> files.saveFile(falseSize));
+        assertEquals(com.eventhub.eventapp.common.exception.ErrorCode.PAYLOAD_TOO_LARGE, exception.getCode());
+        assertNull(avatar(userId));
+        assertEquals(0, fileCount());
+        byte[] atLimit = java.util.Arrays.copyOf(image("at limit").getBytes(), UserFileService.MAX_IMAGE_BYTES);
+        String saved = files.saveFile(new MockMultipartFile("file", "limit.png", "image/png", atLimit));
+        assertEquals(UserFileService.MAX_IMAGE_BYTES, Files.size(storage.resolve(saved)));
+    }
+
+    @Test
+    void jpegIsAcceptedAndStoredWithExtensionDerivedFromContents() throws Exception {
+        BufferedImage jpeg = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        var bytes = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(jpeg, "jpeg", bytes));
+        jpeg.flush();
+        UUID userId = createUser();
+        String auth = "Bearer " + sessionService.openSession(userId, "JPEG test").accessToken();
+        mvc.perform(multipart(HttpMethod.PATCH, "/users/me/img").header("Authorization", auth)
+                        .file(new MockMultipartFile("file", "misleading.html", "text/html", bytes.toByteArray())))
+                .andExpect(status().isNoContent());
+        assertTrue(avatar(userId).endsWith(".jpg"));
+        mvc.perform(get("/users/me/img").header("Authorization", auth)).andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg")).andExpect(content().bytes(bytes.toByteArray()));
+    }
+
+    @Test
+    void oversizedImageDimensionsAreRejectedBeforeDecodingPixels() throws Exception {
+        byte[] contents = image("large dimensions").getBytes();
+        var buffer = java.nio.ByteBuffer.wrap(contents);
+        buffer.putInt(16, 5001);
+        buffer.putInt(20, 5000);
+        var checksum = new java.util.zip.CRC32();
+        checksum.update(contents, 12, 17);
+        buffer.putInt(29, (int) checksum.getValue());
+        var exception = assertThrows(com.eventhub.eventapp.user.exception.ImageUploadException.class,
+                () -> files.saveFile(new MockMultipartFile("file", "huge.png", "image/png", contents)));
+        assertEquals(com.eventhub.eventapp.common.exception.ErrorCode.INVALID_IMAGE, exception.getCode());
+        assertEquals(0, fileCount());
+    }
+
+    @Test
+    void failedUploadReadClosesItsStreamAndLeavesNoFiles() throws IOException {
         AtomicBoolean closed = new AtomicBoolean();
         MockMultipartFile broken = new MockMultipartFile("file", "broken.png", "image/png", new byte[0]) {
             @Override
@@ -368,8 +455,16 @@ class AvatarTests {
     }
 
     private MockMultipartFile image(String content) {
-        return new MockMultipartFile("file", "avatar.png", "image/png",
-                content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        BufferedImage image = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        image.setRGB(0, 0, content.hashCode());
+        var output = new ByteArrayOutputStream();
+        try {
+            assertTrue(ImageIO.write(image, "png", output));
+        } catch (IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+        image.flush();
+        return new MockMultipartFile("file", "avatar.png", "image/png", output.toByteArray());
     }
 
     private ModifyProfileRequestDTO profileImage(String file) {
