@@ -98,9 +98,11 @@ public class OpenApiConfig {
                     responses.addApiResponse("404", errorResponse(ErrorCode.SESSION_NOT_FOUND));
                 }
                 responses.addApiResponse("401", errorResponse(unauthorized.toArray(ErrorCode[]::new)));
-                if (path.equals("/auth/register") || (path.equals("/users/me")
-                        && method == HttpMethod.PATCH)) {
+                if (path.equals("/auth/register")) {
                     responses.addApiResponse("409", errorResponse(ErrorCode.USER_ALREADY_EXISTS));
+                }
+                if (path.equals("/users/me") && method == HttpMethod.PATCH) {
+                    responses.addApiResponse("409", errorResponse(ErrorCode.EMAIL_ALREADY_TAKEN, ErrorCode.USERNAME_ALREADY_TAKEN));
                 }
                 ApiResponse badRequest = path.startsWith("/events") && operation.getRequestBody() != null
                         ? errorResponse(ErrorCode.INVALID_REQUEST, ErrorCode.INVALID_EVENT)
@@ -119,6 +121,8 @@ public class OpenApiConfig {
                     responses.addApiResponse("415", errorResponse(ErrorCode.UNSUPPORTED_MEDIA_TYPE));
                 }
                 if (path.equals("/users/me/img") && method == HttpMethod.PATCH) {
+                    responses.addApiResponse("400", errorResponse(ErrorCode.INVALID_REQUEST, ErrorCode.INVALID_IMAGE));
+                    responses.addApiResponse("415", errorResponse(ErrorCode.UNSUPPORTED_MEDIA_TYPE, ErrorCode.UNSUPPORTED_IMAGE_TYPE));
                     responses.addApiResponse("413", errorResponse(ErrorCode.PAYLOAD_TOO_LARGE));
                 }
             }));

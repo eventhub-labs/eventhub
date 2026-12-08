@@ -1,6 +1,8 @@
 package com.eventhub.eventapp.user.service;
 
 import com.eventhub.eventapp.user.exception.AvatarNotFoundException;
+import com.eventhub.eventapp.user.exception.ImageUploadException;
+import com.eventhub.eventapp.common.exception.ErrorCode;
 
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -9,17 +11,23 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.ByteArrayInputStream;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.UUID;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Service
 public class UserFileService {
+    public static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    private static final long MAX_IMAGE_PIXELS = 25_000_000;
 
     private static final Pattern UPLOADED_FILE = Pattern.compile(
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\\.[^/\\\\]*)?");
@@ -39,20 +47,25 @@ public class UserFileService {
     }
 
     public String saveFile(MultipartFile file) {
-        String originalName = file.getOriginalFilename();
-
-        String extension = "";
-        if (originalName != null && originalName.contains(".")) {
-            extension = originalName.substring(originalName.lastIndexOf("."));
+        if (file.getSize() > MAX_IMAGE_BYTES) {
+            throw tooLarge();
         }
-
-        String fileName = UUID.randomUUID() + extension;
+        byte[] contents;
+        try (InputStream input = file.getInputStream()) {
+            contents = input.readNBytes(MAX_IMAGE_BYTES + 1);
+        } catch (IOException ex) {
+            throw new ImageUploadException(ErrorCode.INVALID_IMAGE, "Could not read the uploaded image");
+        }
+        if (contents.length > MAX_IMAGE_BYTES) {
+            throw tooLarge();
+        }
+        String extension = validateImage(contents);
+        String fileName = UUID.randomUUID() + "." + extension;
         Path target = resolveFile(fileName);
         boolean created = false;
-        try (InputStream input = file.getInputStream();
-             OutputStream output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
+        try (var output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
             created = true;
-            input.transferTo(output);
+            output.write(contents);
         } catch (IOException e) {
             if (created) {
                 try {
@@ -64,6 +77,47 @@ public class UserFileService {
             throw new RuntimeException("Could not save file", e);
         }
         return fileName;
+    }
+
+    private String validateImage(byte[] contents) {
+        if (contents.length == 0) {
+            throw new ImageUploadException(ErrorCode.INVALID_IMAGE, "The uploaded image is empty");
+        }
+        try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(contents))) {
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw new ImageUploadException(ErrorCode.UNSUPPORTED_IMAGE_TYPE, "Only JPEG and PNG images are supported");
+            }
+            ImageReader reader = readers.next();
+            try {
+                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                String extension = switch (format) {
+                    case "png" -> "png";
+                    case "jpeg", "jpg" -> "jpg";
+                    default -> throw new ImageUploadException(ErrorCode.UNSUPPORTED_IMAGE_TYPE,
+                            "Only JPEG and PNG images are supported");
+                };
+                reader.setInput(input, true, true);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                if (pixels <= 0 || pixels > MAX_IMAGE_PIXELS) {
+                    throw new ImageUploadException(ErrorCode.INVALID_IMAGE, "The image exceeds 25 million pixels");
+                }
+                var decoded = reader.read(0);
+                if (decoded == null) {
+                    throw new ImageUploadException(ErrorCode.INVALID_IMAGE, "The uploaded image is corrupted");
+                }
+                decoded.flush();
+                return extension;
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | IllegalArgumentException ex) {
+            throw new ImageUploadException(ErrorCode.INVALID_IMAGE, "The uploaded image is corrupted");
+        }
+    }
+
+    private ImageUploadException tooLarge() {
+        return new ImageUploadException(ErrorCode.PAYLOAD_TOO_LARGE, "Profile images must not exceed 5 MiB (5242880 bytes)");
     }
 
     public void deleteFile(String fileName) {

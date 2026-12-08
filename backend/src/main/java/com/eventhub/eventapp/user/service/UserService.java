@@ -3,6 +3,9 @@ package com.eventhub.eventapp.user.service;
 import com.eventhub.eventapp.user.dto.*;
 import com.eventhub.eventapp.auth.exception.InvalidCredentialsException;
 import com.eventhub.eventapp.auth.exception.UserAlreadyExistsException;
+import com.eventhub.eventapp.common.exception.ErrorCode;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.hibernate.exception.ConstraintViolationException;
 import com.eventhub.eventapp.user.domain.User;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
 import com.eventhub.eventapp.user.repository.UserRepository;
@@ -59,20 +62,18 @@ public class UserService {
     public FullProfileInfoResponseDTO modifyProfileInfo(UUID id, ModifyProfileRequestDTO modifyProfileRequestDTO){
         User u = this.userRepository.lockById(id).orElseThrow( () -> new UserNotFoundException("User does not exist" ) );
 
-        String email = modifyProfileRequestDTO.email() == null
-                ? null
-                : modifyProfileRequestDTO.email().trim().toLowerCase();
+        String email = modifyProfileRequestDTO.email();
 
         if (email != null &&
                 !email.equals(u.getEmail()) &&
                 userRepository.existsByEmail(email)) {
-            throw new UserAlreadyExistsException("Email already taken");
+            throw new UserAlreadyExistsException(ErrorCode.EMAIL_ALREADY_TAKEN, "Email already taken");
         }
 
         if (modifyProfileRequestDTO.username() != null &&
                 !modifyProfileRequestDTO.username().equals(u.getUsername()) &&
                 userRepository.existsByUsername(modifyProfileRequestDTO.username())) {
-            throw new UserAlreadyExistsException("Username already taken");
+            throw new UserAlreadyExistsException(ErrorCode.USERNAME_ALREADY_TAKEN, "Username already taken");
         }
 
         if(email!=null)
@@ -82,13 +83,13 @@ public class UserService {
             replaceImage(u, modifyProfileRequestDTO.imgUrl(), null);
 
         if(modifyProfileRequestDTO.name()!=null)
-            u.setName(modifyProfileRequestDTO.name());
+            u.setName(emptyToNull(modifyProfileRequestDTO.name()));
 
         if(modifyProfileRequestDTO.surname()!=null)
-            u.setSurname(modifyProfileRequestDTO.surname());
+            u.setSurname(emptyToNull(modifyProfileRequestDTO.surname()));
 
         if(modifyProfileRequestDTO.phone()!=null)
-            u.setPhone(modifyProfileRequestDTO.phone());
+            u.setPhone(emptyToNull(modifyProfileRequestDTO.phone()));
 
         if(modifyProfileRequestDTO.username()!=null)
             u.setUsername(modifyProfileRequestDTO.username());
@@ -96,7 +97,28 @@ public class UserService {
         if(modifyProfileRequestDTO.aboutMe()!=null)
             u.setAboutMe(modifyProfileRequestDTO.aboutMe());
 
+        try {
+            userRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            // Another account can claim the same value after the existence checks.
+            for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+                if (cause instanceof ConstraintViolationException constraint) {
+                    if ("users_email_key".equals(constraint.getConstraintName())) {
+                        throw new UserAlreadyExistsException(ErrorCode.EMAIL_ALREADY_TAKEN, "Email already taken");
+                    }
+                    if ("users_username_key".equals(constraint.getConstraintName())) {
+                        throw new UserAlreadyExistsException(ErrorCode.USERNAME_ALREADY_TAKEN, "Username already taken");
+                    }
+                }
+            }
+            throw ex;
+        }
+
         return new FullProfileInfoResponseDTO(u.getUsername(), u.getName(), u.getSurname(), u.getUserImg(), u.getPhone(), u.getEmail(), u.getAboutMe(), u.getCreatedAt());
+    }
+
+    private static String emptyToNull(String value) {
+        return value.isEmpty() ? null : value;
     }
 
     @Transactional
