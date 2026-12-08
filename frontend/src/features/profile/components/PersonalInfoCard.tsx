@@ -1,15 +1,17 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { Controller } from "react-hook-form";
 
+import { FormError } from "@/components/FormError";
 import { FormField } from "@/components/FormField";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { GlassSurface } from "@/components/ui/glass";
 import { GlassButton } from "@/components/ui/glass-button";
 import { GlassInput } from "@/components/ui/glass-input";
+import { useProfileForm } from "@/features/profile/hooks/useProfileForm";
+import { ABOUT_MAX_LENGTH } from "@/features/profile/profile-schema";
+import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/types/auth";
 import type { CurrentUserProfile } from "@/types/user";
-
-// Same limit as the backend (ModifyProfileRequestDTO.aboutMe).
-const ABOUT_MAX_LENGTH = 1000;
 
 interface PersonalInfoCardProps {
   /** Fills the fields while `profile` is null. */
@@ -23,26 +25,22 @@ interface PersonalInfoCardProps {
   status?: ReactNode;
 }
 
-// UI only until the form is wired to PATCH /users/me. The inputs are
-// uncontrolled with the saved values as defaults, so the native reset of
-// "Cancel" restores them without extra state.
+// Saves to PATCH /users/me. While the profile is missing, the session fills
+// the fields: it usually holds the same values, so they don't flash empty
+// before the server answers.
 export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProps) {
-  // The session stands in while the form is disabled. It usually holds the
-  // same values, so the fields don't flash empty before the server answers.
-  const saved = profile ?? user;
-  const savedAbout = profile?.aboutMe ?? "";
-  // Controlled, unlike the inputs: the preview and the counter need the text.
-  const [about, setAbout] = useState(savedAbout);
+  const { form, onSubmit, onCancel, saveMessage } = useProfileForm(profile, user);
+  const {
+    register,
+    formState: { errors, isSubmitting },
+  } = form;
 
   return (
     <GlassSurface tint={0.45} radius={28} contentClassName="p-6">
       <form
         noValidate
         aria-labelledby="personal-info-heading"
-        // Nothing to save yet; stops Enter or "Save changes" from reloading the page.
-        onSubmit={(event) => event.preventDefault()}
-        // A native reset doesn't reach React state.
-        onReset={() => setAbout(savedAbout)}
+        onSubmit={onSubmit}
         className="flex flex-col gap-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -57,24 +55,22 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
             fieldset is otherwise as wide as its widest content. */}
         <fieldset disabled={!profile} className="flex min-w-0 flex-col gap-5">
           <div className="grid items-start gap-4 sm:grid-cols-2">
-            <FormField id="profile-name" label="First name">
+            <FormField id="profile-name" label="First name" error={errors.name?.message}>
               {(control) => (
                 <GlassInput
                   {...control}
-                  name="name"
-                  defaultValue={saved.name ?? ""}
+                  {...register("name")}
                   autoComplete="given-name"
                   placeholder="First name"
                 />
               )}
             </FormField>
 
-            <FormField id="profile-surname" label="Surname">
+            <FormField id="profile-surname" label="Surname" error={errors.surname?.message}>
               {(control) => (
                 <GlassInput
                   {...control}
-                  name="surname"
-                  defaultValue={saved.surname ?? ""}
+                  {...register("surname")}
                   autoComplete="family-name"
                   placeholder="Surname"
                 />
@@ -85,12 +81,12 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
               id="profile-username"
               label="Username"
               hint="Others can find and invite you by this name."
+              error={errors.username?.message}
             >
               {(control) => (
                 <GlassInput
                   {...control}
-                  name="username"
-                  defaultValue={saved.username}
+                  {...register("username")}
                   autoComplete="username"
                   placeholder="username"
                   // Block + text-sm: GlassInput's icon wrapper inherits the
@@ -107,26 +103,34 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
               )}
             </FormField>
 
-            <FormField id="profile-email" label="Email">
+            <FormField
+              id="profile-email"
+              label="Email"
+              hint="You sign in with this email."
+              error={errors.email?.message}
+            >
               {(control) => (
                 <GlassInput
                   {...control}
-                  name="email"
+                  {...register("email")}
                   type="email"
-                  defaultValue={saved.email}
                   autoComplete="email"
                   placeholder="you@example.com"
                 />
               )}
             </FormField>
 
-            <FormField id="profile-phone" label="Phone" optional>
+            <FormField
+              id="profile-phone"
+              label="Phone"
+              optional
+              error={errors.phone?.message}
+            >
               {(control) => (
                 <GlassInput
                   {...control}
-                  name="phone"
+                  {...register("phone")}
                   type="tel"
-                  defaultValue={profile?.phone ?? ""}
                   autoComplete="tel"
                   // No spaces: the backend accepts only "+" and digits
                   // (ModifyProfileRequestDTO.phone).
@@ -136,33 +140,52 @@ export function PersonalInfoCard({ user, profile, status }: PersonalInfoCardProp
             </FormField>
 
             <div className="sm:col-span-2">
-              <FormField id="profile-about" label="About you" optional>
+              <FormField
+                id="profile-about"
+                label="About you"
+                optional
+                error={errors.aboutMe?.message}
+              >
                 {(control) => (
-                  <MarkdownEditor
-                    {...control}
-                    name="about"
-                    value={about}
-                    onChange={setAbout}
-                    maxLength={ABOUT_MAX_LENGTH}
-                    placeholder="A few words so friends recognise you"
-                    className="font-normal"
+                  // Controlled, unlike the inputs: the preview and the counter need the text.
+                  <Controller
+                    name="aboutMe"
+                    control={form.control}
+                    render={({ field }) => (
+                      <MarkdownEditor
+                        {...control}
+                        name={field.name}
+                        value={field.value}
+                        onChange={field.onChange}
+                        maxLength={ABOUT_MAX_LENGTH}
+                        placeholder="A few words so friends recognise you"
+                        // Merged: FormField's className carries the error ring.
+                        className={cn(control.className, "font-normal")}
+                      />
+                    )}
                   />
                 )}
               </FormField>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3">
+          <FormError message={errors.root?.server?.message} />
+
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {/* Always rendered, so screen readers announce the text when it appears. */}
+            <p role="status" className="mr-auto text-sm text-white/70">
+              {saveMessage}
+            </p>
             <GlassButton
-              type="reset"
               variant="capsule"
               size="sm"
+              onClick={onCancel}
               className="focus-visible:ring-2 focus-visible:ring-white/70"
             >
               Cancel
             </GlassButton>
-            <GlassButton type="submit" variant="solid" size="sm">
-              Save changes
+            <GlassButton type="submit" variant="solid" size="sm" disabled={isSubmitting}>
+              {isSubmitting ? "Saving…" : "Save changes"}
             </GlassButton>
           </div>
         </fieldset>

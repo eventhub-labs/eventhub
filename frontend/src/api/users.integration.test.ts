@@ -3,8 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerUser } from "@/api/auth";
 import { apiRequest } from "@/api/client";
 import { NetworkError } from "@/api/http";
-import { getCurrentUserProfile } from "@/api/users";
+import { getCurrentUserProfile, updateCurrentUserProfile } from "@/api/users";
 import { formatMemberSince } from "@/features/profile/member-since";
+import { getProfileServerErrors } from "@/features/profile/profile-mappers";
 import { clearSession } from "@/lib/session-store";
 import type { RegisterRequest } from "@/types/auth";
 
@@ -20,6 +21,15 @@ const user: RegisterRequest = {
 };
 
 let userCreated = false;
+
+async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise;
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Expected the request to fail, but it succeeded");
+}
 
 beforeAll(async () => {
   try {
@@ -74,5 +84,34 @@ describe("users against the real backend", () => {
 
     expect(createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
     expect(formatMemberSince(createdAt ?? "")).not.toBeNull();
+  });
+
+  it("saves the sent fields, keeps the others and returns the whole profile", async () => {
+    const updated = await updateCurrentUserProfile({ surname: "Lovelace", aboutMe: "**Hi**" });
+
+    expect(updated).toMatchObject({
+      username: user.username,
+      name: "Ada",
+      surname: "Lovelace",
+      aboutMe: "**Hi**",
+    });
+    // Stored, not just echoed back.
+    await expect(getCurrentUserProfile()).resolves.toStrictEqual(updated);
+  });
+
+  it("clears About you with an empty string", async () => {
+    const updated = await updateCurrentUserProfile({ aboutMe: "" });
+
+    expect(updated.aboutMe ?? "").toBe("");
+  });
+
+  // The form checks phones first; this guards the field name the backend reports.
+  it("reports a malformed phone under the phone field", async () => {
+    const error = await rejectionOf(updateCurrentUserProfile({ phone: "12345" }));
+
+    expect(getProfileServerErrors(error)).toStrictEqual({
+      kind: "fields",
+      errors: [["phone", expect.any(String)]],
+    });
   });
 });

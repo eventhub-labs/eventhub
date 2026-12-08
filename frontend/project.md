@@ -86,7 +86,7 @@ project-root/
 | `/login`    | Login Page    | no            | Login page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/register` | Register Page | no            | Register page with form; signed-in users are redirected to `/dashboard` (`redirectIfSignedIn` loader) |
 | `/dashboard` | Dashboard    | yes           | Empty content for now; guarded by `requireSession` loader + `ProtectedLayout`           |
-| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account; nothing is saved yet. "Member since" and the personal information form come from `GET /users/me` (`profileLoader`); the form shows the session's values, disabled, until it answers; the header keeps the session's name, username and email. Linked from the avatar menu |
+| `/profile`  | Profile       | yes           | Header, personal information (incl. markdown "About you"), password, delete account. "Member since" and the personal information form come from `GET /users/me` (`profileLoader`); the form shows the session's values, disabled, until it answers, and saves to `PATCH /users/me` (the session is updated, so the header and top bar follow). Password, photo and delete account send nothing yet. Linked from the avatar menu |
 
 Signed-in pages render inside `DashboardLayout` (`src/features/dashboard/`): glass sidebar (a left drawer below `lg`) and top bar. The top bar title comes from the route `handle: { title }`. Nav items whose page doesn't exist yet show as "coming soon" (`to: null` in `nav-items.ts`).
 
@@ -154,6 +154,7 @@ Record important decisions so the agent (and future me) knows why things are the
 | 2026-12-05 | Public pages restore the session once per page load and then trust memory; welcome restores in the background, `/login` and `/register` wait and redirect signed-in users | welcome page shows instantly (brief button switch accepted); auth forms never show to a signed-in user; no refresh request on every public-page visit |
 | 2026-12-05 | `localStorage` marker (no token) to tell "session ended" from "never signed in"; reason passed to `/login` as a query parameter | the refresh cookie is httpOnly and an expired one is simply gone, so only the browser can remember it had a session; loader redirects can't carry navigation state |
 | 2026-12-07 | Markdown for user-written text: `react-markdown` + `remark-gfm` with our own glass editor (Write / Preview tabs, toolbar); no images; headings shifted down two levels; "About you" capped at 1000 characters | safe by default and styled with Tailwind only; ready-made editors bring their own CSS / theme; images would reveal viewers' IPs to any server; the backend limit must match |
+| 2026-12-08 | Profile form sends only the fields that differ from the saved profile; a saved phone can't be emptied | the backend treats a missing field as "keep" and rejects `""` for phone, so there is no way to remove one yet; the form requires an email although the backend accepts an empty one (that account could no longer log in) |
 | 2026-12-08 | Server data through React Router loaders; data a page can do without (e.g. "Member since") is returned unawaited and resolves to `null` on failure | no dependency, same mechanism as `requireSession`; the page opens at once from the session instead of waiting for the server; no error screen exists yet (`errorElement` is a "Later" item) |
 | TODO       |                                 |                                    |
 
@@ -165,8 +166,8 @@ Record important decisions so the agent (and future me) knows why things are the
   - Login / Register pages
   - Login / logout with access + refresh tokens: session restore on reload, signed-in redirects, "session ended" notice; unit + integration tests
   - Dashboard layout: glass sidebar and top bar, mobile drawer, placeholders for features not built yet, page titles in the browser tab. Dashboard content is still empty; `/profile` is a placeholder
-- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`, `018-profile-photo-dialog.md`): personal information fields filled from `GET /users/me` (session values and a disabled form while loading, "Try again" when it fails), photo dialog (choose / drag, check, preview, remove confirmation), buttons send nothing yet. "Member since" comes from `GET /users/me` (`docs/plans/019-member-since.md`)
-- **Next:** wire the profile forms to the `/users/me` endpoints in `backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`, including "About you" (`aboutMe`, `@Size(max = 1000)` like the editor; `""` clears it)
+- **In progress:** user profile page (`/profile`). UI done (`docs/plans/016-profile-page-ui.md`, `017-about-you-markdown.md`, `018-profile-photo-dialog.md`): personal information filled from `GET /users/me` (session values and a disabled form while loading, "Try again" when it fails) and saved with `PATCH /users/me` (`docs/plans/020-profile-update.md`), photo dialog (choose / drag, check, preview, remove confirmation; sends nothing yet). "Member since" comes from `GET /users/me` (`docs/plans/019-member-since.md`)
+- **Next:** wire the password card to `PATCH /users/me/password` (`backend/src/main/java/com/eventhub/eventapp/user/controller/UserController.java`)
 
 ## 12. Task template
 

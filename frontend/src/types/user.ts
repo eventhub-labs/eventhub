@@ -16,3 +16,17 @@ export interface CurrentUserProfile {
    */
   created_at: string | null;
 }
+
+/**
+ * PATCH /users/me (ModifyProfileRequestDTO). Fields left out stay unchanged;
+ * "" clears name, surname and aboutMe. Phone can't be cleared ("" is
+ * rejected). imgUrl is left out: the photo has its own endpoints.
+ */
+export interface UpdateProfileRequest {
+  email?: string;
+  username?: string;
+  name?: string;
+  surname?: string;
+  phone?: string;
+  aboutMe?: string;
+}

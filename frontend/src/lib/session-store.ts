@@ -35,6 +35,13 @@ export function setSession(accessToken: string, user: SessionUser): Session {
   return current;
 }
 
+/** Replaces the signed-in user's details, e.g. after a profile update; the token stays. */
+export function updateSessionUser(user: SessionUser) {
+  if (current === null) return;
+  current = { ...current, user };
+  notify();
+}
+
 export function clearSession(reason: SessionEndReason = "logout") {
   // Also without a session in memory (after a reload): a rejected refresh
   // means the marker is stale either way.
