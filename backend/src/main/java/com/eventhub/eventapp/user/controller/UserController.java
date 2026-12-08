@@ -90,6 +90,15 @@ public class UserController {
         return ResponseEntity.ok(resource);
     }
 
+    @DeleteMapping("/me/img")
+    @Operation(summary = "Remove the current user's profile image",
+            description = "Clears the profile image. Repeating the request when no image is set also returns 204.")
+    @ApiResponse(responseCode = "204", description = "Profile image removed or already absent")
+    public ResponseEntity<Void> deleteUserImg(@AuthenticationPrincipal Jwt jwt) {
+        userService.deleteUserImg(UUID.fromString(jwt.getSubject()));
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/me")
     @Operation(summary = "Permanently delete your account",
             description = "Requires your password and no owned events. Transfer ownership (the recipient must accept) "

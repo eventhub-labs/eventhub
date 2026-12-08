@@ -4,5 +4,6 @@ public record PublicUserProfileResponseDTO(
         String username,
         String name,
         String surname,
-        String imgUrl
+        String imgUrl,
+        String aboutMe
 ) {}

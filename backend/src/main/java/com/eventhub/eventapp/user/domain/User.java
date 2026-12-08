@@ -36,6 +36,11 @@ public class User {
 
     @Getter
     @Setter
+    @Column(name = "about_me", length = 1000)
+    private String aboutMe;
+
+    @Getter
+    @Setter
     @Column(name = "user_img")
     private String userImg;
 

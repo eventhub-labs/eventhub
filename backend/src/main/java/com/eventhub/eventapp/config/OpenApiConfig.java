@@ -73,6 +73,9 @@ public class OpenApiConfig {
                 if (path.startsWith("/users")) {
                     responses.addApiResponse("404", errorResponse(ErrorCode.USER_NOT_FOUND));
                 }
+                if (path.equals("/users/me/img") && method == HttpMethod.GET) {
+                    responses.addApiResponse("404", errorResponse(ErrorCode.USER_NOT_FOUND, ErrorCode.AVATAR_NOT_FOUND));
+                }
                 if (path.equals("/auth/login") || path.equals("/users/me/password")
                         || (path.equals("/users/me") && method == HttpMethod.DELETE)) {
                     unauthorized.add(ErrorCode.INVALID_CREDENTIALS);

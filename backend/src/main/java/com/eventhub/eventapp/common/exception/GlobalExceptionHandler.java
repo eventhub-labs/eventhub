@@ -8,6 +8,7 @@ import com.eventhub.eventapp.auth.exception.SessionNotFoundException;
 import com.eventhub.eventapp.common.exception.dto.ErrorResponseDTO;
 import com.eventhub.eventapp.common.exception.dto.ValidationErrorResponseDTO;
 import com.eventhub.eventapp.user.exception.UserNotFoundException;
+import com.eventhub.eventapp.user.exception.AvatarNotFoundException;
 import com.eventhub.eventapp.event.exception.EventNotFoundException;
 import com.eventhub.eventapp.event.exception.EventAccessDeniedException;
 import com.eventhub.eventapp.event.exception.InvalidEventException;
@@ -65,6 +66,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleUserNotFound(UserNotFoundException ex){
         return error(ErrorCode.USER_NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(AvatarNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleAvatarNotFound(AvatarNotFoundException ex) {
+        return error(ErrorCode.AVATAR_NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(SessionNotFoundException.class)

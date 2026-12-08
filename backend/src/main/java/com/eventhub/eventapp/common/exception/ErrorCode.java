@@ -14,6 +14,7 @@ public enum ErrorCode {
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "The authenticated user lacks permission."),
     USER_ALREADY_EXISTS(HttpStatus.CONFLICT, "The email or username is already taken."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "The user does not exist."),
+    AVATAR_NOT_FOUND(HttpStatus.NOT_FOUND, "The profile image is not set or its file no longer exists."),
     USER_OWNS_EVENTS(HttpStatus.CONFLICT, "Transfer or delete all events you own before deleting your account."),
     OWNERSHIP_TRANSFER_PENDING(HttpStatus.CONFLICT, "The event already has a pending ownership transfer."),
     TRANSFER_RECIPIENT_NOT_ACCEPTED(HttpStatus.CONFLICT, "The recipient must be an accepted event participant."),

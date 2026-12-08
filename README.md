@@ -57,6 +57,17 @@ EventHub is a full-stack application for organizing events, inviting participant
 
 ## API Documentation
 
+### Profile biography and avatar
+
+`PATCH /users/me` accepts an optional `aboutMe` string of up to 1000 characters.
+It is returned by both private and public profile endpoints. Omit it or send `null`
+to keep the current text; send `""` to clear it. Existing accounts start with no biography.
+Requests over the limit return `400 VALIDATION_ERROR` with `errors.aboutMe`.
+
+`DELETE /users/me/img` removes the current user's avatar and returns `204`, including
+when it is already absent. `GET /users/me/img` returns `404 AVATAR_NOT_FOUND` when no
+avatar is set or its file is missing. Unused uploaded files are cleaned up after commit.
+
 ### Event ownership and account deletion
 
 Events have an immutable original `creatorUserId` and a current `ownerUserId`.

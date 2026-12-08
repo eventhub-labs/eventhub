@@ -6,6 +6,7 @@ public record FullProfileInfoResponseDTO(
     String surname,
     String imgUrl,
     String phone,
-    String email
+    String email,
+    String aboutMe
 ) {
 }
