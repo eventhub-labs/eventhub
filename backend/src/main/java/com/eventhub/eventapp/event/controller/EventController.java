@@ -54,6 +54,14 @@ public class EventController {
         return events.getOwnedEvents(userId(jwt)).stream().map(EventResponseDTO::from).toList();
     }
 
+    @GetMapping("/my")
+    @Operation(summary = "List events you own or participate in",
+            description = "Uses the authenticated user. Includes owned events and ACCEPTED memberships, without duplicates. "
+                    + "Excludes invitations and declined memberships. Sorted by name, then ID. Returns an empty array when none exist.")
+    public List<EventResponseDTO> my(@AuthenticationPrincipal Jwt jwt) {
+        return events.getMyEvents(userId(jwt)).stream().map(EventResponseDTO::from).toList();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get an event as its owner or an accepted participant")
     public EventResponseDTO get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

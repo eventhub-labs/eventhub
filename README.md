@@ -93,6 +93,10 @@ Only the current owner can edit or delete an event. Creating an event also adds
 its creator as an accepted participant.
 
 - `GET /events/owned` lists the authenticated user's owned events.
+- `GET /events/my` lists events owned by the authenticated user or joined with
+  status `ACCEPTED`, without duplicates. Invitations (`INVITED`), declined memberships
+  and unrelated events are excluded. Results are ordered by name, then ID; no events
+  returns `200` with `[]`. The current user is determined from the access token.
 - `PATCH /events/{id}/owner` takes `{ "ownerUserId": "UUID" }` and returns the
   updated event. Only the current owner can call it; the new owner must already
   be another `ACCEPTED` participant.
