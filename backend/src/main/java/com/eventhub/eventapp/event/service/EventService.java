@@ -61,6 +61,11 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
+    public List<Event> getMyEvents(UUID userId) {
+        return eventRepository.findMyEvents(userId);
+    }
+
+    @Transactional(readOnly = true)
     public Event getEvent(UUID eventId, UUID requesterUserId) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException("Event does not exist"));

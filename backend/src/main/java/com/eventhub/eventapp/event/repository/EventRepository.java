@@ -15,6 +15,17 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
 
     List<Event> findByOwnerUserIdOrderByNameAscIdAsc(UUID userId);
 
+    @Query(value = """
+            SELECT e.* FROM events e
+            WHERE e.owner_user_id = :userId
+               OR EXISTS (
+                   SELECT 1 FROM user_events ue
+                   WHERE ue.event_id = e.id AND ue.user_id = :userId AND ue.status = 'ACCEPTED'
+               )
+            ORDER BY e.name, e.id
+            """, nativeQuery = true)
+    List<Event> findMyEvents(UUID userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")
     Optional<Event> lockById(UUID id);
